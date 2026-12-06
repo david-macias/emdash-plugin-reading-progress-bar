@@ -1,0 +1,18 @@
+/**
+ * Public data shapes shared between the plugin runtime (src/) and the
+ * Astro component (astro/). This module has no imports, so it can be
+ * published as the package's "./types" export and imported by .astro
+ * files without pulling in any runtime code.
+ */
+
+/** Full-width bar pinned to the top/bottom edge, or a floating bar/pill. */
+export type BarStyle = "full" | "floating";
+
+/** Edge for the full-width bar. */
+export type BarPosition = "top" | "bottom";
+
+/** Placement for the floating bar/pill. */
+export type FloatingPosition = "right" | "left" | "bottom-right" | "top-left";
+
+/** What the component shows: bar only, bar plus percentage, or percentage only. */
+export type DisplayMode = "bar" | "bar+percent" | "percent";

@@ -1,0 +1,102 @@
+# emdash-plugin-reading-progress-bar
+
+A tiny floating reading progress bar for EmDash sites. No tracking.
+
+**Status: v0.1.0. Built for EmDash 1.5.x, 1.6.x and 1.7.x.**
+
+One Astro component plus one tiny inline script. No backend, no database, no cron, no routes, no network calls, no cookies, no analytics. The bar measures the article, not the whole page, so a tall footer or sidebar cannot report the reader as finished while paragraphs remain.
+
+## What it looks like
+
+By default the bar floats: a thin vertical bar on the right edge of the viewport, with the percentage underneath it. It stays with the reader as they scroll, because it is `position: fixed`.
+
+- **Floating, right edge (default):** vertical bar, 4px wide, 140px tall, centered on the right edge, fill grows top to bottom.
+- **Floating, left edge:** same, on the left edge.
+- **Floating pill, bottom-right or top-left:** a small pill with a mini bar and percentage inside.
+- **Full-width bar:** the classic 3px bar pinned to the top or bottom edge of the page.
+
+On screens narrower than 640px a vertical edge bar becomes a bottom-right pill, so it never overlaps narrow article text.
+
+## What it does not do
+
+- No reading time, word count, or minutes left. Reading time is a separate, crowded job.
+- No scroll-depth analytics or read-rate tracking. Nothing is sent anywhere.
+- No per-post progress persistence or resume.
+- No admin dashboard widget or charts.
+
+## Install
+
+```bash
+pnpm add emdash-plugin-reading-progress-bar
+```
+
+In `astro.config.mjs`:
+
+```ts
+import { readingProgressBarPlugin } from "emdash-plugin-reading-progress-bar";
+
+export default defineConfig({
+  integrations: [emdash({ plugins: [readingProgressBarPlugin()] })],
+});
+```
+
+In the post template (for example `src/pages/[slug].astro` or the single-post layout):
+
+```astro
+---
+import { ReadingProgress } from "emdash-plugin-reading-progress-bar/astro";
+---
+<ReadingProgress />
+```
+
+No data to migrate, no API key, no redeploy of content. Uninstall by removing the component and the plugin line; no data is left behind, because none was ever created.
+
+## Settings
+
+Open Plugins > Reading Progress Bar in the EmDash admin. All labels are in English in v1.
+
+| Setting | Default | Notes |
+|---|---|---|
+| Bar style | `floating` | `full` (full-width edge bar) or `floating` (floating bar or pill). |
+| Full bar position | `top` | Only used when the style is full-width. `top` or `bottom`. |
+| Floating position | `right` | `right`, `left`, `bottom-right`, or `top-left`. |
+| What to show | `bar+percent` | `bar` (bar only), `bar+percent` (bar plus percentage), or `percent` (percentage only). |
+| Bar thickness (px) | `3` | 2-4. |
+| Bar color | (empty) | A CSS color, e.g. `#6d28d9`. Empty means the theme accent color. |
+| Article selector | `article` | CSS selector for the element progress is measured against. |
+| Show on paths | `/posts/` | Comma-separated path prefixes, e.g. `/posts/,/blog/`. Empty means everywhere the component is placed. |
+| Minimum article height (px) | `600` | Hide the bar when the article is shorter than this, so short posts do not get a bar that jumps straight to 100%. |
+| Custom aria label | (empty) | Overrides the translated screen-reader label. |
+
+Props on the component itself override the settings for that page, for example `<ReadingProgress displayMode="bar" />`. All props are optional.
+
+Notes: progress is measured against the first element matching the article selector. A sticky header can cover a top full-width bar; the bottom position or the floating style avoids that. Progress is based on article geometry, with no header offset correction in v1.
+
+## Languages
+
+The only reader-facing string is the screen-reader label. It is picked from `<html lang>` automatically: English, German, French, Spanish, Italian, and Japanese are included, with English as the fallback. Set a custom aria label in settings to override it. Admin settings labels stay in English in v1; translating them would need a custom React settings page, which would break the small scope.
+
+## Accessibility
+
+- `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-valuetext` (for example `42%`). The percentage text is visual only; screen readers read the aria value.
+- No live region, so the percentage is queryable on demand instead of announced on every scroll.
+- `prefers-reduced-motion` disables the fill transition. Hidden in print. RTL flips the fill origin via `inline-start`, so a full-width bar fills from the right in RTL pages.
+- The default theme-accent color should meet 3:1 contrast against the page background for non-text UI; a custom color should meet the same bar.
+
+## Performance
+
+- JavaScript: one inline script, no dependencies, no network requests, no storage. Passive scroll listener plus `requestAnimationFrame` throttling and a `ResizeObserver` on the article, so content that grows after load (images, embeds) does not freeze the bar.
+- CSS: inline in the component, no external file.
+- No layout shift: fixed position, transform only.
+
+## Development
+
+```bash
+npm install
+npm run build    # tsc
+npm test         # vitest run
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

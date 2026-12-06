@@ -1,0 +1,361 @@
+---
+/**
+ * ReadingProgress — the reading progress bar component.
+ *
+ * Direct use in a site template:
+ *
+ *   import { ReadingProgress } from "emdash-plugin-reading-progress-bar/astro";
+ *   <ReadingProgress />
+ *
+ * All props are optional and fall back to the plugin defaults (which mirror
+ * DEFAULT_SETTINGS in src/settings.ts). Placement is by template, not by
+ * editor block, so a page gets at most one bar.
+ *
+ * Defaults: floating style, right edge vertical bar, bar plus percentage.
+ * No network calls, no storage, no tracking. The bar is hidden until the
+ * inline script confirms the article exists and is tall enough.
+ */
+interface Props {
+  style?: "full" | "floating";
+  position?: "top" | "bottom";
+  floatingPosition?: "right" | "left" | "bottom-right" | "top-left";
+  displayMode?: "bar" | "bar+percent" | "percent";
+  height?: number;
+  color?: string;
+  articleSelector?: string;
+  showOnPaths?: string;
+  minArticleHeight?: number;
+  /** Custom aria label. Empty = translated label from the page language. */
+  label?: string;
+}
+
+const {
+  style = "floating",
+  position = "top",
+  floatingPosition = "right",
+  displayMode = "bar+percent",
+  height = 3,
+  color = "",
+  articleSelector = "article",
+  showOnPaths = "/posts/",
+  minArticleHeight = 600,
+  label = "",
+} = Astro.props;
+
+const showBar = displayMode !== "percent";
+const showPercent = displayMode !== "bar";
+const isFloating = style === "floating";
+const isVertical = isFloating && (floatingPosition === "right" || floatingPosition === "left");
+const isPill = isFloating && (floatingPosition === "bottom-right" || floatingPosition === "top-left");
+const barColor = color || "var(--color-brand, currentColor)";
+
+const classes = [
+  "rp",
+  isFloating ? "rp--floating" : "rp--full",
+  !isFloating && position === "bottom" ? "rp--full-bottom" : "",
+  isVertical ? "rp--vert" : "",
+  isVertical && floatingPosition === "left" ? "rp--vert-left" : "",
+  isPill ? "rp--pill" : "",
+  isPill && floatingPosition === "top-left" ? "rp--pill-tl" : "",
+  displayMode === "percent" ? "rp--pct-only" : "",
+]
+  .filter(Boolean)
+  .join(" ");
+
+// Config handed to the inline script. Keep in sync with src/settings.ts.
+const cfg = {
+  style,
+  position,
+  floatingPosition,
+  displayMode,
+  height,
+  articleSelector,
+  showOnPaths,
+  minArticleHeight,
+  customLabel: label,
+};
+---
+
+<div
+  class={classes}
+  data-rp
+  role="progressbar"
+  aria-label="Reading progress"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  aria-valuenow="0"
+  aria-valuetext="0%"
+  style={`--rp-height: ${height}px; --rp-color: ${barColor};`}
+  hidden
+>
+  {showBar && (
+    <div class="rp-track">
+      <div class="rp-fill"></div>
+    </div>
+  )}
+  {showPercent && <span class="rp-pct">0%</span>}
+</div>
+
+<style>
+  .rp {
+    position: fixed;
+    z-index: 999;
+    pointer-events: none;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--rp-color);
+  }
+  .rp[hidden] {
+    display: none;
+  }
+  .rp-track {
+    background: color-mix(in srgb, currentColor 25%, transparent);
+    overflow: hidden;
+  }
+  .rp-fill {
+    background: var(--rp-color);
+    transition:
+      transform 0.12s linear,
+      height 0.12s linear,
+      width 0.12s linear;
+  }
+  .rp-pct {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* Full-width bar: top or bottom edge, fill scales horizontally. */
+  .rp--full {
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    top: 0;
+    height: var(--rp-height);
+  }
+  .rp--full-bottom {
+    top: auto;
+    bottom: 0;
+  }
+  .rp--full .rp-track {
+    width: 100%;
+    height: 100%;
+  }
+  .rp--full .rp-fill {
+    width: 100%;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: inline-start;
+  }
+  .rp--full .rp-pct {
+    position: absolute;
+    inset-inline-end: 8px;
+    top: calc(var(--rp-height) + 4px);
+  }
+  .rp--full-bottom .rp-pct {
+    top: auto;
+    bottom: calc(var(--rp-height) + 4px);
+  }
+  /* Floating vertical bar: right or left edge, fill grows top to bottom. */
+  .rp--vert {
+    inset-inline-end: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: var(--rp-height);
+    text-align: center;
+  }
+  .rp--vert-left {
+    inset-inline-end: auto;
+    inset-inline-start: 12px;
+  }
+  .rp--vert .rp-track {
+    width: 100%;
+    height: 140px;
+    border-radius: 999px;
+  }
+  .rp--vert .rp-fill {
+    width: 100%;
+    height: 0%;
+  }
+  .rp--vert .rp-pct {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    transform: translateX(calc(-50% + 2px));
+  }
+  /* Floating pill: corner card with a mini bar and percentage inside. */
+  .rp--pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    bottom: 16px;
+    inset-inline-end: 16px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--rp-pill-bg, Canvas);
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.15);
+  }
+  .rp--pill-tl {
+    bottom: auto;
+    top: 16px;
+  }
+  .rp--pill .rp-track {
+    width: 72px;
+    height: 4px;
+    border-radius: 999px;
+  }
+  .rp--pill .rp-fill {
+    height: 100%;
+    width: 0%;
+  }
+  /* Percentage-only mode: no bar, just the text. */
+  .rp--pct-only .rp-track {
+    display: none;
+  }
+  .rp--pct-only.rp--full .rp-pct {
+    top: 8px;
+  }
+  .rp--pct-only.rp--vert .rp-pct {
+    margin-top: 0;
+    transform: none;
+  }
+  /* Narrow screens: a vertical edge bar becomes a bottom-right pill. */
+  .rp--narrow.rp--vert {
+    inset-inline-end: 16px;
+    inset-inline-start: auto;
+    top: auto;
+    bottom: 16px;
+    transform: none;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--rp-pill-bg, Canvas);
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.15);
+  }
+  .rp--narrow.rp--vert .rp-track {
+    width: 72px;
+    height: 4px;
+  }
+  .rp--narrow.rp--vert .rp-fill {
+    height: 100%;
+    width: 0%;
+  }
+  .rp--narrow.rp--vert .rp-pct {
+    margin-top: 0;
+    transform: none;
+    font-size: 12px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-fill {
+      transition: none;
+    }
+  }
+  @media print {
+    .rp {
+      display: none !important;
+    }
+  }
+</style>
+
+<script define:vars={{ cfg }}>
+  // Inline runtime, no dependencies, no network, no storage.
+  // Progress math mirrors src/progress.ts: 0% at the article top, 100%
+  // when the viewport bottom reaches the article bottom.
+  (function () {
+    var root = document.querySelector("[data-rp]");
+    if (!root) return;
+    var fill = root.querySelector(".rp-fill");
+    var pct = root.querySelector(".rp-pct");
+
+    // Aria label dictionary. Mirrors src/locales.ts; keep the two in sync.
+    var LABELS = {
+      en: "Reading progress",
+      de: "Lesefortschritt",
+      fr: "Progression de lecture",
+      es: "Progreso de lectura",
+      it: "Avanzamento lettura",
+      ja: "読書の進捗",
+    };
+    function ariaLabel() {
+      if (cfg.customLabel && cfg.customLabel.trim()) return cfg.customLabel.trim();
+      var lang = (document.documentElement.lang || "en").toLowerCase().split(/[-_]/)[0];
+      return LABELS[lang] || LABELS.en;
+    }
+    root.setAttribute("aria-label", ariaLabel());
+
+    function matchesPaths(path, showOnPaths) {
+      if (!showOnPaths || !showOnPaths.trim()) return true;
+      var prefixes = showOnPaths.split(",").map(function (p) { return p.trim(); }).filter(Boolean);
+      if (!prefixes.length) return true;
+      return prefixes.some(function (prefix) { return path.indexOf(prefix) === 0; });
+    }
+    if (!matchesPaths(window.location.pathname, cfg.showOnPaths)) return;
+
+    var article = document.querySelector(cfg.articleSelector);
+    if (!article) return;
+
+    var isVertical =
+      cfg.style === "floating" && (cfg.floatingPosition === "right" || cfg.floatingPosition === "left");
+    var isPill =
+      cfg.style === "floating" &&
+      (cfg.floatingPosition === "bottom-right" || cfg.floatingPosition === "top-left");
+    var last = -1;
+
+    function applyNarrow() {
+      if (isVertical) root.classList.toggle("rp--narrow", window.innerWidth < 640);
+    }
+
+    function update() {
+      var rect = article.getBoundingClientRect();
+      var articleTop = rect.top + window.scrollY;
+      var articleHeight = article.offsetHeight;
+      var viewportHeight = window.innerHeight;
+      // Hidden on short articles, or when the article fits in the viewport.
+      if (articleHeight < cfg.minArticleHeight || articleHeight <= viewportHeight) {
+        root.hidden = true;
+        return;
+      }
+      var p = Math.round(
+        Math.max(0, Math.min(100, ((window.scrollY - articleTop) / (articleHeight - viewportHeight)) * 100)),
+      );
+      root.hidden = false;
+      if (p === last) return;
+      last = p;
+      root.setAttribute("aria-valuenow", String(p));
+      root.setAttribute("aria-valuetext", p + "%");
+      if (pct) pct.textContent = p + "%";
+      if (!fill) return;
+      var narrow = root.classList.contains("rp--narrow");
+      if (cfg.style === "full") {
+        fill.style.transform = "scaleX(" + p / 100 + ")";
+      } else if (isVertical && !narrow) {
+        fill.style.height = p + "%";
+      } else {
+        // Pill (or a vertical bar narrowed to a pill): mini bar fills by width.
+        fill.style.width = p + "%";
+      }
+    }
+
+    var ticking = false;
+    function schedule() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        applyNarrow();
+        update();
+      });
+    }
+
+    applyNarrow();
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(schedule).observe(article);
+    }
+  })();
+</script>
