@@ -12,4 +12,11 @@ export type BarPosition = "top" | "bottom";
 export type FloatingPosition = "right" | "left" | "bottom-right" | "top-left";
 /** What the component shows: bar only, bar plus percentage, or percentage only. */
 export type DisplayMode = "bar" | "bar+percent" | "percent";
+import type { ReadingProgressBarSettings } from "./settings.js";
+/**
+ * What the public `config` route returns (inside the runtime's data
+ * envelope): the stored admin settings with defaults applied. The Astro
+ * component fetches this at render time; see src/config.ts.
+ */
+export type ConfigResponse = ReadingProgressBarSettings;
 //# sourceMappingURL=types.d.ts.map

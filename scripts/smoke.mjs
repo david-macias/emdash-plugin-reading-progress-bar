@@ -58,7 +58,11 @@ for (const cap of plugin.capabilities) {
   );
 }
 assert(plugin.hooks["plugin:install"], "missing plugin:install hook");
-assert(!plugin.routes, "expected no routes");
+assert(plugin.routes?.config?.public === true, "expected public config route");
+assert(
+  JSON.stringify(plugin.routes.config.methods) === JSON.stringify(["GET"]),
+  "config route must be GET",
+);
 assert(!plugin.admin.portableTextBlocks, "expected no portable text blocks");
 assert(
   Object.keys(plugin.admin.settingsSchema).length === 10,

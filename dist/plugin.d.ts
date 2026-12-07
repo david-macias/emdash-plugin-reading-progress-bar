@@ -1,8 +1,9 @@
 /**
  * emdash-plugin-reading-progress-bar — native EmDash plugin.
  *
- * One Astro component plus one tiny inline script. No backend, no database,
- * no cron, no routes, no network calls, no cookies, no tracking.
+ * One Astro component plus one tiny inline script, and one public `config`
+ * route that serves the stored admin settings to the component at render
+ * time. No database, no cron, no network calls, no cookies, no tracking.
  *
  * Entry point contract (verified against installed EmDash 1.5.0, same as
  * emdash-plugin-bluesky):

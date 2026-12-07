@@ -1,1 +1,1 @@
-{"version":3,"file":"plugin.d.ts","sourceRoot":"","sources":["../src/plugin.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;GAYG;AAMH,gGAAgG;AAChG,MAAM,WAAW,+BAA+B;CAE/C;AAED,4EAA4E;AAC5E,wBAAgB,qBAAqB,0EAkCpC;AAED;;;GAGG;AACH,wBAAgB,YAAY,CAAC,QAAQ,GAAE,+BAAoC,yEAE1E;AAED,eAAe,YAAY,CAAC"}
+{"version":3,"file":"plugin.d.ts","sourceRoot":"","sources":["../src/plugin.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;GAaG;AAOH,gGAAgG;AAChG,MAAM,WAAW,+BAA+B;CAE/C;AAED,4EAA4E;AAC5E,wBAAgB,qBAAqB,0EAqDpC;AAED;;;GAGG;AACH,wBAAgB,YAAY,CAAC,QAAQ,GAAE,+BAAoC,yEAE1E;AAED,eAAe,YAAY,CAAC"}

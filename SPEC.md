@@ -51,7 +51,10 @@ Future ideas, explicitly deferred: optional percent text, optional minutes-left 
 
 ## 5. Architecture
 
-Mirrors emdash-plugin-bluesky 1.0.10, minus network, cron, KV, and routes.
+Mirrors emdash-plugin-bluesky 1.0.10, minus network, cron, and KV. One
+public route (`config`) serves the stored admin settings to the component,
+following Bluesky's `feed` route pattern — without it, admin changes had
+no effect on the rendered bar (Dec 6).
 
 ```
 emdash-plugin-reading-progress-bar/
@@ -63,13 +66,14 @@ emdash-plugin-reading-progress-bar/
   icon.svg
   src/
     index.ts          # descriptor factory: readingProgressBarPlugin()
-    plugin.ts         # definePlugin, settings seeding on install
+    plugin.ts         # definePlugin, settings seeding on install, config route
+    config.ts         # admin settings loader for the config route
     constants.ts      # PLUGIN_ID, PLUGIN_VERSION
     settings.ts       # settings type, defaults, schema, defensive reader
     locales.json      # aria label translations, see section 8
     progress.ts       # pure progress math, exported for tests
   astro/
-    ReadingProgress.astro  # bar markup + inline script + styles
+    ReadingProgress.astro  # bar markup + inline script + styles; fetches stored settings via the config route
   tests/
     progress.test.ts
     settings.test.ts
@@ -106,7 +110,8 @@ From `src/plugin.ts`, using `definePlugin` from `emdash`:
 - version 0.1.0
 - capabilities: `[]`
 - hooks: `plugin:install` only. Seed settings defaults into the settings store, because EmDash renders schema defaults in the admin form but does not write them to the store. Same belt-and-suspenders pattern as Bluesky: `plugin:install` seeds, `readSettings()` still applies defaults defensively.
-- No `plugin:activate`, no `plugin:deactivate`, no `cron`, no `routes`.
+- routes: one public route, `config` (GET, no caching). Its handler loads the stored settings via `loadConfig()` in `src/config.ts` (per-key `ctx.settings.get`, then `readSettings()` for defaults) and returns them; the runtime wraps the response in `{ success, data }`. The component fetches this at render time via `getPublicPluginApiRouteHandler`, following Bluesky's `feed` route pattern. This is what makes admin changes take effect: before the route existed (Dec 6) the component only ever saw its hardcoded prop defaults, so changing style or displayMode in admin changed nothing on the page.
+- No `plugin:activate`, no `plugin:deactivate`, no `cron`.
 - admin: `settingsSchema` only. No portableTextBlocks in v1. Placement is by template, not by editor block. This keeps the plugin small and avoids a block that editors could insert twice.
 
 ## 6. Settings
@@ -132,8 +137,18 @@ Admin labels are English only in v1. See section 8.
 
 ### 7.1 Component: `astro/ReadingProgress.astro`
 
-Props (all optional, settings are the fallback):
+Props (all optional). Resolution order for every setting: an explicit prop
+wins, then the stored admin setting (fetched at render time from the
+public `config` route), then the hardcoded default. A failed fetch falls
+back silently to the defaults and never breaks the page.
+
 - `position`, `height`, `color`, `articleSelector`, `minArticleHeight`, `label`
+
+Vertical floating bar: the container is `width: fit-content` with the
+track centered, so the percentage text ("100%") is never clipped; the
+track itself stays `--rp-height` wide and 140px tall. (Dec 6: the container
+was 3px wide with a translateX hack, so "100%" overflowed past the
+viewport edge.)
 
 Renders:
 ```html
@@ -302,7 +317,7 @@ Yes, doable and still small. Same progress math, same script, only CSS positioni
   - `top-left`: pill, fixed top left, same pill content.
   - `top` full-width remains available for comparison, but is not a floating position.
 - Implementation is `position: fixed` in the real plugin (absolute in the mockup only, so it stays inside the demo card). No JS scroll-following code is needed. Fixed elements stay with the viewport by definition, so the bar "comes down with you" for free.
-- Cost: about 20-30 lines of CSS plus two settings. No new dependencies, no new routes, no tracking. Performance budget unchanged.
+- Cost: about 20-30 lines of CSS plus two settings. No new dependencies, no tracking. Performance budget unchanged.
 - Mobile note: right/left edge vertical bars can overlap narrow content, so on screens under 640px default to the bottom-right pill, or hide the vertical bar and show the pill. Document this in README.
 - Display mode (added Dec 5): new setting `displayMode` with three options: `bar` (bar only), `bar+percent` (default, bar plus percentage text), `percent` (percentage text only, no bar). Applies to both full and floating styles. For a vertical floating bar, percent text sits below the bar. For a pill, percent text sits inside the pill next to the mini bar, or alone when mode is `percent`. For a full-width bar, percent text sits at the end of the bar when mode is `bar+percent` or `percent`. Percent text is visual only; the aria value still carries the number for screen readers.
 - Accessibility unchanged: same `role="progressbar"`, same aria label and valuetext. Pill percent text is visual only, aria still carries the value.

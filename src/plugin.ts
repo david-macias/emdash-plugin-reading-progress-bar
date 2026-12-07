@@ -1,8 +1,9 @@
 /**
  * emdash-plugin-reading-progress-bar — native EmDash plugin.
  *
- * One Astro component plus one tiny inline script. No backend, no database,
- * no cron, no routes, no network calls, no cookies, no tracking.
+ * One Astro component plus one tiny inline script, and one public `config`
+ * route that serves the stored admin settings to the component at render
+ * time. No database, no cron, no network calls, no cookies, no tracking.
  *
  * Entry point contract (verified against installed EmDash 1.5.0, same as
  * emdash-plugin-bluesky):
@@ -12,7 +13,8 @@
  *   version, and capabilities against PLUGIN_CAPABILITIES.
  */
 
-import { definePlugin } from "emdash";
+import { definePlugin, type RouteContext } from "emdash";
+import { loadConfig } from "./config.js";
 import { PLUGIN_ID, PLUGIN_VERSION } from "./constants.js";
 import { DEFAULT_SETTINGS, SETTINGS_KEYS, SETTINGS_SCHEMA } from "./settings.js";
 
@@ -54,6 +56,25 @@ export function buildPluginDefinition() {
 
     admin: {
       settingsSchema: SETTINGS_SCHEMA,
+    },
+
+    routes: {
+      /**
+       * Public config route: GET /_emdash/api/plugins/emdash-plugin-reading-progress-bar/config
+       * Returns the stored admin settings with defaults applied, so the
+       * Astro component renders with the admin's choices. The component
+       * fetches this at render time via getPublicPluginApiRouteHandler,
+       * following Bluesky's `feed` route pattern. The response is wrapped
+       * by the runtime in { success, data }. No caching: an admin change
+       * must be visible on the next render, not after a max-age window.
+       */
+      config: {
+        public: true,
+        methods: ["GET"],
+        cacheControl: "public, max-age=0, must-revalidate",
+        request: { body: "none" },
+        handler: async (ctx: RouteContext) => loadConfig(ctx),
+      },
     },
   });
 }

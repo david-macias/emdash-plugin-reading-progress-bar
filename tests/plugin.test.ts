@@ -29,9 +29,10 @@ describe("createPlugin / descriptor", () => {
     expect(d.capabilities).toEqual([]);
   });
 
-  it("declares no routes, no cron, and no portable text blocks", () => {
+  it("declares the public config route, no cron, and no portable text blocks", () => {
     const d = def();
-    expect(d.routes).toBeUndefined();
+    expect(d.routes.config.public).toBe(true);
+    expect(d.routes.config.methods).toEqual(["GET"]);
     expect(d.hooks.cron).toBeUndefined();
     expect(d.admin.portableTextBlocks).toBeUndefined();
   });
@@ -76,6 +77,53 @@ describe("hooks", () => {
   });
 });
 
+describe("routes", () => {
+  // The `config` route is how admin changes reach the page: the Astro
+  // component fetches it at render time. Before it existed, the component
+  // only ever saw its hardcoded prop defaults, so changing style or
+  // displayMode in admin had no effect on the rendered bar (Dec 6).
+  it("config route returns the stored settings", async () => {
+    const d = def();
+    const ctx = makeCtx({
+      settings: { style: "full", displayMode: "percent", height: 4, floatingPosition: "left" },
+    });
+    const data = (await d.routes.config.handler(ctx)) as Record<string, unknown>;
+    expect(data.style).toBe("full");
+    expect(data.displayMode).toBe("percent");
+    expect(data.height).toBe(4);
+    expect(data.floatingPosition).toBe("left");
+    // Keys not stored fall back to defaults.
+    expect(data.position).toBe("top");
+    expect(data.minArticleHeight).toBe(600);
+    expect(data.showOnPaths).toBe("");
+  });
+
+  it("config route applies defaults when the store is empty", async () => {
+    const d = def();
+    const ctx = makeCtx({});
+    const data = (await d.routes.config.handler(ctx)) as Record<string, unknown>;
+    expect(data.style).toBe("floating");
+    expect(data.position).toBe("top");
+    expect(data.floatingPosition).toBe("right");
+    expect(data.displayMode).toBe("bar+percent");
+    expect(data.height).toBe(3);
+    expect(data.color).toBe("");
+    expect(data.articleSelector).toBe("article");
+    expect(data.showOnPaths).toBe("");
+    expect(data.minArticleHeight).toBe(600);
+    expect(data.customLabel).toBe("");
+  });
+
+  it("config route falls back to defaults on wrong-typed values", async () => {
+    const d = def();
+    const ctx = makeCtx({ settings: { style: "bogus", displayMode: "all", height: "thick" } });
+    const data = (await d.routes.config.handler(ctx)) as Record<string, unknown>;
+    expect(data.style).toBe("floating");
+    expect(data.displayMode).toBe("bar+percent");
+    expect(data.height).toBe(3);
+  });
+});
+
 describe("astro entry (./astro)", () => {
   // EmDash statically imports `blockComponents` from every native plugin's
   // ./astro entry at build time (virtual:emdash/block-components), so a
@@ -93,12 +141,15 @@ describe("astro entry (./astro)", () => {
     expect(src).toContain("export const blockComponents = {};");
   });
 
-  // The component's showOnPaths prop default must be empty: single posts
+  // The component's showOnPaths default must be empty: single posts
   // live at /[slug], not /posts/, so a "/posts/" default kept the bar
-  // hidden on every post on dmacias.org (Dec 6). The component cannot be
-  // imported in vitest (it renders a .astro file), so this checks the
-  // component source text, and tests/settings.test.ts covers the
-  // DEFAULT_SETTINGS side of the same default.
+  // hidden on every post on dmacias.org (Dec 6). Since the config-route
+  // change (Dec 6) the default is applied in the resolution line, not a
+  // destructuring default: explicit prop, stored setting, then "".
+  // The component cannot be imported in vitest (it renders a .astro
+  // file), so this checks the component source text, and
+  // tests/settings.test.ts covers the DEFAULT_SETTINGS side of the
+  // same default.
   it("defaults showOnPaths to empty in the component", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
@@ -106,7 +157,7 @@ describe("astro entry (./astro)", () => {
       new URL("../astro/ReadingProgress.astro", import.meta.url),
     );
     const src = readFileSync(componentPath, "utf-8");
-    expect(src).toContain('showOnPaths = "",');
+    expect(src).toContain('showOnPaths = showOnPathsProp ?? str(stored?.showOnPaths, "");');
     expect(src).not.toContain('showOnPaths = "/posts/"');
   });
 
@@ -132,5 +183,64 @@ describe("astro entry (./astro)", () => {
     expect(src).not.toContain("\n  (function () {");
     const initBody = src.slice(src.indexOf("function init() {"));
     expect(initBody).toContain("document.querySelector(cfg.articleSelector)");
+  });
+
+  // The component must read the stored admin settings at render time via
+  // the public `config` route. Before the route existed it only ever saw
+  // its hardcoded prop defaults, so changing style or displayMode in admin
+  // had no effect on the rendered bar (Dec 6). Resolution order is:
+  // explicit prop, stored setting, hardcoded default. The component cannot
+  // be imported in vitest, so these check its source text.
+  it("fetches stored settings from the config route at render time", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const componentPath = fileURLToPath(
+      new URL("../astro/ReadingProgress.astro", import.meta.url),
+    );
+    const src = readFileSync(componentPath, "utf-8");
+    expect(src).toContain("getPublicPluginApiRouteHandler");
+    expect(src).toContain(
+      "/_emdash/api/plugins/emdash-plugin-reading-progress-bar/config",
+    );
+    expect(src).toContain('"emdash-plugin-reading-progress-bar",');
+    expect(src).toContain('"GET",');
+    expect(src).toContain('"config",');
+    // A failed fetch must fall back silently, never break the page.
+    expect(src).toContain("stored = null");
+  });
+
+  it("resolves explicit props over stored settings over defaults", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const componentPath = fileURLToPath(
+      new URL("../astro/ReadingProgress.astro", import.meta.url),
+    );
+    const src = readFileSync(componentPath, "utf-8");
+    expect(src).toContain("styleProp ?? oneOf(stored?.style");
+    expect(src).toContain("displayModeProp ??");
+    expect(src).toContain("stored?.displayMode");
+    expect(src).toContain("stored?.customLabel");
+  });
+
+  // In the floating vertical mode the percent text ("100%") was clipped:
+  // the container was 3px wide with the text shifted by a translateX hack,
+  // so it overflowed past the viewport edge (Dec 6). The container must
+  // fit its content, the track must stay --rp-height wide and centered,
+  // and the translate hack must be gone. Full-width and pill modes place
+  // the percent inside/near the bar and are unaffected.
+  it("sizes the vertical container to fit the percentage text", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const componentPath = fileURLToPath(
+      new URL("../astro/ReadingProgress.astro", import.meta.url),
+    );
+    const src = readFileSync(componentPath, "utf-8");
+    expect(src).not.toContain("translateX(calc(-50% + 2px))");
+    const vertBlock = src.slice(src.indexOf(".rp--vert {"), src.indexOf(".rp--vert-left"));
+    expect(vertBlock).toContain("width: fit-content;");
+    expect(vertBlock).toContain("align-items: center;");
+    const trackBlock = src.slice(src.indexOf(".rp--vert .rp-track {"), src.indexOf(".rp--vert .rp-fill"));
+    expect(trackBlock).toContain("width: var(--rp-height);");
+    expect(trackBlock).toContain("height: 140px;");
   });
 });

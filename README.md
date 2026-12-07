@@ -4,7 +4,7 @@ A tiny floating reading progress bar for EmDash sites. No tracking.
 
 **Status: v0.1.0. Built for EmDash 1.5.x, 1.6.x and 1.7.x.**
 
-One Astro component plus one tiny inline script. No backend, no database, no cron, no routes, no network calls, no cookies, no analytics. The bar measures the article, not the whole page, so a tall footer or sidebar cannot report the reader as finished while paragraphs remain.
+One Astro component plus one tiny inline script. One public `config` route serves the stored admin settings to the component at render time, so changes in admin take effect on the next page render. No database, no cron, no network calls to third parties, no cookies, no analytics. The bar measures the article, not the whole page, so a tall footer or sidebar cannot report the reader as finished while paragraphs remain.
 
 ## What it looks like
 
@@ -64,7 +64,7 @@ Open Plugins > Reading Progress Bar in the EmDash admin. All labels are in Engli
 | Bar thickness (px) | `3` | 2-4. |
 | Bar color | (empty) | A CSS color, e.g. `#6d28d9`. Empty means the theme accent color. |
 | Article selector | `article` | CSS selector for the element progress is measured against. |
-| Show on paths | `/posts/` | Comma-separated path prefixes, e.g. `/posts/,/blog/`. Empty means everywhere the component is placed. |
+| Show on paths | (empty) | Comma-separated path prefixes, e.g. `/posts/,/blog/`. Empty means everywhere the component is placed. |
 | Minimum article height (px) | `600` | Hide the bar when the article is shorter than this, so short posts do not get a bar that jumps straight to 100%. |
 | Custom aria label | (empty) | Overrides the translated screen-reader label. |
 

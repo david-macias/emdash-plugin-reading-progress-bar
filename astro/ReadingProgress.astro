@@ -7,14 +7,25 @@
  *   import { ReadingProgress } from "emdash-plugin-reading-progress-bar/astro";
  *   <ReadingProgress />
  *
- * All props are optional and fall back to the plugin defaults (which mirror
- * DEFAULT_SETTINGS in src/settings.ts). Placement is by template, not by
- * editor block, so a page gets at most one bar.
+ * All props are optional. Resolution order for every setting: an explicit
+ * prop wins, then the stored admin setting, then the hardcoded default
+ * below. The stored settings come from the plugin's public `config` route
+ * (fetched at render time via getPublicPluginApiRouteHandler, following
+ * BlueskyFeed). Before the route existed the component only ever saw its
+ * prop defaults, so changing a setting in admin had no effect on the
+ * rendered bar (Dec 6). Any failure here falls back silently to the
+ * defaults and never breaks the page.
+ *
+ * Placement is by template, not by editor block, so a page gets at most
+ * one bar.
  *
  * Defaults: floating style, right edge vertical bar, bar plus percentage.
  * No network calls, no storage, no tracking. The bar is hidden until the
  * inline script confirms the article exists and is tall enough.
  */
+import { getPublicPluginApiRouteHandler } from "emdash/plugin-utils";
+import type { ConfigResponse } from "emdash-plugin-reading-progress-bar/types";
+
 interface Props {
   style?: "full" | "floating";
   position?: "top" | "bottom";
@@ -30,17 +41,74 @@ interface Props {
 }
 
 const {
-  style = "floating",
-  position = "top",
-  floatingPosition = "right",
-  displayMode = "bar+percent",
-  height = 3,
-  color = "",
-  articleSelector = "article",
-  showOnPaths = "",
-  minArticleHeight = 600,
-  label = "",
+  style: styleProp,
+  position: positionProp,
+  floatingPosition: floatingPositionProp,
+  displayMode: displayModeProp,
+  height: heightProp,
+  color: colorProp,
+  articleSelector: articleSelectorProp,
+  showOnPaths: showOnPathsProp,
+  minArticleHeight: minArticleHeightProp,
+  label: labelProp,
 } = Astro.props;
+
+// Stored admin settings, via the public `config` route. The route already
+// applies readSettings(), so its values are validated and defaulted; the
+// checks below only guard against a malformed response.
+let stored: ConfigResponse | null = null;
+try {
+  const handler = getPublicPluginApiRouteHandler(Astro.locals);
+  if (handler) {
+    const url = new URL(
+      "/_emdash/api/plugins/emdash-plugin-reading-progress-bar/config",
+      Astro.url.origin,
+    );
+    const result = await handler(
+      "emdash-plugin-reading-progress-bar",
+      "GET",
+      "config",
+      new Request(url),
+    );
+    if (result.success && result.data && typeof result.data === "object") {
+      stored = result.data as ConfigResponse;
+    }
+  }
+} catch {
+  // Never break the page for a settings problem.
+  stored = null;
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+function num(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+  return Math.min(max, Math.max(min, n));
+}
+function str(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+function nonEmpty(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
+const style = styleProp ?? oneOf(stored?.style, ["full", "floating"] as const, "floating");
+const position = positionProp ?? oneOf(stored?.position, ["top", "bottom"] as const, "top");
+const floatingPosition =
+  floatingPositionProp ??
+  oneOf(stored?.floatingPosition, ["right", "left", "bottom-right", "top-left"] as const, "right");
+const displayMode =
+  displayModeProp ??
+  oneOf(stored?.displayMode, ["bar", "bar+percent", "percent"] as const, "bar+percent");
+const height = heightProp ?? num(stored?.height, 2, 4, 3);
+const color = colorProp ?? str(stored?.color, "");
+const articleSelector = articleSelectorProp ?? nonEmpty(stored?.articleSelector, "article");
+const showOnPaths = showOnPathsProp ?? str(stored?.showOnPaths, "");
+const minArticleHeight = minArticleHeightProp ?? num(stored?.minArticleHeight, 0, 5000, 600);
+const label = labelProp ?? str(stored?.customLabel, "");
 
 const showBar = displayMode !== "percent";
 const showPercent = displayMode !== "bar";
@@ -154,20 +222,27 @@ const cfg = {
     top: auto;
     bottom: calc(var(--rp-height) + 4px);
   }
-  /* Floating vertical bar: right or left edge, fill grows top to bottom. */
+  /* Floating vertical bar: right or left edge, fill grows top to bottom.
+     The container is wide enough for the percentage text ("100%" is
+     ~25px); only the track itself stays --rp-height wide, centered by the
+     flex column. The container used to be --rp-height (3px) wide with the
+     percent shifted by a translateX hack, so "100%" overflowed past the
+     viewport edge and was clipped (Dec 6). */
   .rp--vert {
     inset-inline-end: 12px;
     top: 50%;
     transform: translateY(-50%);
-    width: var(--rp-height);
-    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: fit-content;
   }
   .rp--vert-left {
     inset-inline-end: auto;
     inset-inline-start: 12px;
   }
   .rp--vert .rp-track {
-    width: 100%;
+    width: var(--rp-height);
     height: 140px;
     border-radius: 999px;
   }
@@ -179,7 +254,6 @@ const cfg = {
     display: block;
     margin-top: 6px;
     font-size: 11px;
-    transform: translateX(calc(-50% + 2px));
   }
   /* Floating pill: corner card with a mini bar and percentage inside. */
   .rp--pill {
@@ -216,7 +290,6 @@ const cfg = {
   }
   .rp--pct-only.rp--vert .rp-pct {
     margin-top: 0;
-    transform: none;
   }
   /* Narrow screens: a vertical edge bar becomes a bottom-right pill. */
   .rp--narrow.rp--vert {
@@ -245,7 +318,6 @@ const cfg = {
   }
   .rp--narrow.rp--vert .rp-pct {
     margin-top: 0;
-    transform: none;
     font-size: 12px;
   }
   @media (prefers-reduced-motion: reduce) {

@@ -18,6 +18,8 @@ import { createPlugin, type ReadingProgressBarPluginOptions } from "./plugin.js"
 export { createPlugin, type ReadingProgressBarPluginOptions };
 export { DEFAULT_SETTINGS, readSettings, SETTINGS_SCHEMA } from "./settings.js";
 export type { ReadingProgressBarSettings } from "./settings.js";
+export { loadConfig, type ConfigContext } from "./config.js";
+export type { ConfigResponse } from "./types.js";
 export { getAriaLabel, LOCALES, primarySubtag } from "./locales.js";
 export { matchesPaths, progressFor, shouldShow } from "./progress.js";
 export type { BarPosition, BarStyle, DisplayMode, FloatingPosition } from "./types.js";
