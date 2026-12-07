@@ -264,7 +264,14 @@ const cfg = {
   // Inline runtime, no dependencies, no network, no storage.
   // Progress math mirrors src/progress.ts: 0% at the article top, 100%
   // when the viewport bottom reaches the article bottom.
-  (function () {
+  //
+  // The script runs synchronously during parsing, before the <article>
+  // it measures exists in the DOM: the component is placed in the
+  // template before the article element. Querying for the article
+  // immediately returns null and the bar stays hidden forever, with no
+  // error. Defer init until the DOM is ready; the root element itself
+  // is before the script, so it exists either way.
+  function init() {
     var root = document.querySelector("[data-rp]");
     if (!root) return;
     var fill = root.querySelector(".rp-fill");
@@ -357,5 +364,11 @@ const cfg = {
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(schedule).observe(article);
     }
-  })();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 </script>

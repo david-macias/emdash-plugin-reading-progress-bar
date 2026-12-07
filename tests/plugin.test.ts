@@ -109,4 +109,28 @@ describe("astro entry (./astro)", () => {
     expect(src).toContain('showOnPaths = "",');
     expect(src).not.toContain('showOnPaths = "/posts/"');
   });
+
+  // The inline script runs synchronously during parsing, before the
+  // <article> it measures exists in the DOM: the component is placed
+  // in the template before the article element. Querying for the
+  // article immediately returned null, so init bailed out silently
+  // and the bar stayed hidden forever on every post (Dec 6). Init
+  // must wait for DOMContentLoaded when the document is still loading.
+  it("waits for DOMContentLoaded before measuring the article", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const componentPath = fileURLToPath(
+      new URL("../astro/ReadingProgress.astro", import.meta.url),
+    );
+    const src = readFileSync(componentPath, "utf-8");
+    expect(src).toContain('document.readyState === "loading"');
+    expect(src).toContain('document.addEventListener("DOMContentLoaded", init)');
+    // The article lookup must live inside init(), not at the top level
+    // of an immediately-invoked function that runs during parsing.
+    // (requestAnimationFrame(function () {...}) later in the file is
+    // fine — only a line-start IIFE wrapping init is the bug.)
+    expect(src).not.toContain("\n  (function () {");
+    const initBody = src.slice(src.indexOf("function init() {"));
+    expect(initBody).toContain("document.querySelector(cfg.articleSelector)");
+  });
 });
