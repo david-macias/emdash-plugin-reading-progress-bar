@@ -12,7 +12,7 @@
  */
 export const BAR_STYLES = ["full", "floating"];
 export const BAR_POSITIONS = ["top", "bottom"];
-export const FLOATING_POSITIONS = ["right", "left", "right-top", "left-top", "bottom-right", "top-left"];
+export const FLOATING_POSITIONS = ["right", "left", "top-right", "top-left", "bottom-right", "bottom-left"];
 export const DISPLAY_MODES = ["bar", "bar+percent", "percent"];
 export const DEFAULT_SETTINGS = {
     style: "floating",
@@ -30,7 +30,10 @@ export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS);
 /**
  * The admin settings form, rendered automatically by EmDash (keyed by
  * setting name). Fields are ordered style-first: pick the style, then
- * what to show, then the settings for that style.
+ * what to show, then the settings for that style. Labels carry their
+ * grouping ("Full-width bar: …", "Floating bar: …", "Bar: …") because
+ * EmDash renders a flat list in schema order — there is no grouping
+ * or section field in SettingField.
  *
  * Conditional show/hide is NOT supported by EmDash's SettingField type
  * (verified Dec 7 against installed emdash 1.7.0 src/plugins/types.ts:
@@ -41,6 +44,16 @@ export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS);
  * Instead, every style-dependent field says up front in its description
  * exactly when it applies, and fields that do nothing in a given mode are
  * ignored by the component.
+ *
+ * Why the form sometimes looks unchanged after a deploy (diagnosed Dec 7):
+ * the schema is resolved LIVE from the deployed plugin definition on
+ * every settings request (emdash src/api/handlers/plugin-settings.ts,
+ * getPluginSettingsSchema) and the admin SPA renders it in key order
+ * (Object.entries, @emdash-cms/admin src/components/PluginSettings.tsx)
+ * — nothing is snapshotted or cached at install time. If the form looks
+ * unchanged, the admin tab was open across the redeploy and the running
+ * SPA still holds the old schema in memory: hard-refresh the tab (or
+ * close and reopen it) and the new order/labels appear.
  */
 export const SETTINGS_SCHEMA = {
     style: {
@@ -66,8 +79,8 @@ export const SETTINGS_SCHEMA = {
     },
     position: {
         type: "select",
-        label: "Full bar position",
-        description: "Only applies when Bar style is Full-width bar. Edge for the full-width bar; ignored for a floating bar.",
+        label: "Full-width bar: position",
+        description: "Only applies when Bar style is Full-width bar. Ignored for a floating bar.",
         options: [
             { value: "top", label: "Top" },
             { value: "bottom", label: "Bottom" },
@@ -76,21 +89,21 @@ export const SETTINGS_SCHEMA = {
     },
     floatingPosition: {
         type: "select",
-        label: "Floating position",
-        description: "Only applies when Bar style is Floating bar. Right and left are vertical edge bars centered vertically; top right corner and top left corner are vertical bars anchored near the top; bottom-right and top-left are pills with a mini bar and percentage inside.",
+        label: "Floating bar: placement",
+        description: "Only applies when Bar style is Floating bar. Right and left are vertical edge bars, centered vertically. The four corners are pills with a mini bar and percentage inside.",
         options: [
             { value: "right", label: "Right edge" },
             { value: "left", label: "Left edge" },
-            { value: "right-top", label: "Top right corner" },
-            { value: "left-top", label: "Top left corner" },
-            { value: "bottom-right", label: "Bottom right pill" },
+            { value: "top-right", label: "Top right pill" },
             { value: "top-left", label: "Top left pill" },
+            { value: "bottom-right", label: "Bottom right pill" },
+            { value: "bottom-left", label: "Bottom left pill" },
         ],
         default: DEFAULT_SETTINGS.floatingPosition,
     },
     height: {
         type: "number",
-        label: "Bar thickness (px)",
+        label: "Bar: thickness (px)",
         description: "Bar thickness in pixels (2-4). Only applies when a bar is shown (Bar only, or Bar and percentage); ignored in Percentage only mode.",
         default: DEFAULT_SETTINGS.height,
         min: 2,
@@ -98,7 +111,7 @@ export const SETTINGS_SCHEMA = {
     },
     color: {
         type: "string",
-        label: "Bar color",
+        label: "Bar: color",
         description: "A CSS color for the bar, e.g. #6d28d9. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
     },
     articleSelector: {

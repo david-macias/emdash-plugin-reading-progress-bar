@@ -56,13 +56,14 @@ describe("readSettings", () => {
       "bottom-right",
     );
     expect(readSettings({ floatingPosition: "center" }).floatingPosition).toBe("right");
-    // Corner vertical bars (Dec 7): accepted, and "top-left" still means
-    // the pill, not a corner bar — the two names must not be conflated.
+    // Removed Dec 7: "right-top" / "left-top" were vertical corner bars
+    // for one build and never reached a tested release. A stored value
+    // of either must degrade safely to the default, not break the bar.
     expect(readSettings({ floatingPosition: "right-top" }).floatingPosition).toBe(
-      "right-top",
+      "right",
     );
     expect(readSettings({ floatingPosition: "left-top" }).floatingPosition).toBe(
-      "left-top",
+      "right",
     );
     expect(readSettings({ floatingPosition: "top-left" }).floatingPosition).toBe(
       "top-left",
@@ -116,24 +117,34 @@ describe("SETTINGS_SCHEMA", () => {
     expect(SETTINGS_SCHEMA.minArticleHeight.default).toBe(600);
   });
 
-  it("offers the corner placements without renaming the top-left pill", () => {
+  it("offers the four corner pills, not vertical corner bars", () => {
     const values = (SETTINGS_SCHEMA.floatingPosition as any).options.map(
       (o: any) => o.value,
     );
     expect(values).toEqual([
       "right",
       "left",
-      "right-top",
-      "left-top",
-      "bottom-right",
+      "top-right",
       "top-left",
+      "bottom-right",
+      "bottom-left",
     ]);
     const labels = Object.fromEntries(
       (SETTINGS_SCHEMA.floatingPosition as any).options.map((o: any) => [o.value, o.label]),
     );
-    expect(labels["right-top"]).toBe("Top right corner");
-    expect(labels["left-top"]).toBe("Top left corner");
+    expect(labels["top-right"]).toBe("Top right pill");
     expect(labels["top-left"]).toBe("Top left pill");
+    expect(labels["bottom-right"]).toBe("Bottom right pill");
+    expect(labels["bottom-left"]).toBe("Bottom left pill");
+    expect(labels["right"]).toBe("Right edge");
+    expect(labels["left"]).toBe("Left edge");
+  });
+
+  it("groups style-dependent fields by label prefix", () => {
+    expect(SETTINGS_SCHEMA.position.label).toMatch(/^Full-width bar:/);
+    expect(SETTINGS_SCHEMA.floatingPosition.label).toMatch(/^Floating bar:/);
+    expect(SETTINGS_SCHEMA.height.label).toMatch(/^Bar:/);
+    expect(SETTINGS_SCHEMA.color.label).toMatch(/^Bar:/);
   });
 
   // Conditional show/hide is NOT supported by EmDash's SettingField type

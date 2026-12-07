@@ -11,10 +11,13 @@ export type BarStyle = "full" | "floating";
 /** Edge for the full-width bar. */
 export type BarPosition = "top" | "bottom";
 
-/** Placement for the floating bar/pill. `right-top` / `left-top` are vertical
- * corner bars; `top-left` (no hyphen after "top") is the top-left PILL and
- * is kept for backward compatibility — do not rename either. */
-export type FloatingPosition = "right" | "left" | "right-top" | "left-top" | "bottom-right" | "top-left";
+/** Placement for the floating bar/pill. `right` / `left` are vertical
+ * edge bars, centered vertically. The four corners (`top-right`,
+ * `top-left`, `bottom-right`, `bottom-left`) are pills. The old
+ * `right-top` / `left-top` vertical corner bars were removed Dec 7
+ * (never shipped to a tested build); the defensive reader falls back
+ * to `right` for them. */
+export type FloatingPosition = "right" | "left" | "top-right" | "top-left" | "bottom-right" | "bottom-left";
 
 /** What the component shows: bar only, bar plus percentage, or percentage only. */
 export type DisplayMode = "bar" | "bar+percent" | "percent";

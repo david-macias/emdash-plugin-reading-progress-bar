@@ -14,7 +14,7 @@ import type { SettingField } from "emdash";
 import type { BarPosition, BarStyle, DisplayMode, FloatingPosition } from "./types.js";
 export declare const BAR_STYLES: readonly ["full", "floating"];
 export declare const BAR_POSITIONS: readonly ["top", "bottom"];
-export declare const FLOATING_POSITIONS: readonly ["right", "left", "right-top", "left-top", "bottom-right", "top-left"];
+export declare const FLOATING_POSITIONS: readonly ["right", "left", "top-right", "top-left", "bottom-right", "bottom-left"];
 export declare const DISPLAY_MODES: readonly ["bar", "bar+percent", "percent"];
 export interface ReadingProgressBarSettings {
     /** Full-width edge bar, or a floating bar/pill that follows the viewport. */
@@ -43,7 +43,10 @@ export declare const SETTINGS_KEYS: (keyof ReadingProgressBarSettings)[];
 /**
  * The admin settings form, rendered automatically by EmDash (keyed by
  * setting name). Fields are ordered style-first: pick the style, then
- * what to show, then the settings for that style.
+ * what to show, then the settings for that style. Labels carry their
+ * grouping ("Full-width bar: …", "Floating bar: …", "Bar: …") because
+ * EmDash renders a flat list in schema order — there is no grouping
+ * or section field in SettingField.
  *
  * Conditional show/hide is NOT supported by EmDash's SettingField type
  * (verified Dec 7 against installed emdash 1.7.0 src/plugins/types.ts:
@@ -54,6 +57,16 @@ export declare const SETTINGS_KEYS: (keyof ReadingProgressBarSettings)[];
  * Instead, every style-dependent field says up front in its description
  * exactly when it applies, and fields that do nothing in a given mode are
  * ignored by the component.
+ *
+ * Why the form sometimes looks unchanged after a deploy (diagnosed Dec 7):
+ * the schema is resolved LIVE from the deployed plugin definition on
+ * every settings request (emdash src/api/handlers/plugin-settings.ts,
+ * getPluginSettingsSchema) and the admin SPA renders it in key order
+ * (Object.entries, @emdash-cms/admin src/components/PluginSettings.tsx)
+ * — nothing is snapshotted or cached at install time. If the form looks
+ * unchanged, the admin tab was open across the redeploy and the running
+ * SPA still holds the old schema in memory: hard-refresh the tab (or
+ * close and reopen it) and the new order/labels appear.
  */
 export declare const SETTINGS_SCHEMA: Record<string, SettingField>;
 /**

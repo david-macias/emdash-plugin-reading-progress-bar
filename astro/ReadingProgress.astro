@@ -29,7 +29,7 @@ import type { ConfigResponse } from "emdash-plugin-reading-progress-bar/types";
 interface Props {
   style?: "full" | "floating";
   position?: "top" | "bottom";
-  floatingPosition?: "right" | "left" | "right-top" | "left-top" | "bottom-right" | "top-left";
+  floatingPosition?: "right" | "left" | "top-right" | "top-left" | "bottom-right" | "bottom-left";
   displayMode?: "bar" | "bar+percent" | "percent";
   height?: number;
   color?: string;
@@ -99,7 +99,7 @@ const style = styleProp ?? oneOf(stored?.style, ["full", "floating"] as const, "
 const position = positionProp ?? oneOf(stored?.position, ["top", "bottom"] as const, "top");
 const floatingPosition =
   floatingPositionProp ??
-  oneOf(stored?.floatingPosition, ["right", "left", "right-top", "left-top", "bottom-right", "top-left"] as const, "right");
+  oneOf(stored?.floatingPosition, ["right", "left", "top-right", "top-left", "bottom-right", "bottom-left"] as const, "right");
 const displayMode =
   displayModeProp ??
   oneOf(stored?.displayMode, ["bar", "bar+percent", "percent"] as const, "bar+percent");
@@ -114,12 +114,13 @@ const showBar = displayMode !== "percent";
 const showPercent = displayMode !== "bar";
 const isFloating = style === "floating";
 const isVertical =
+  isFloating && (floatingPosition === "right" || floatingPosition === "left");
+const isPill =
   isFloating &&
-  (floatingPosition === "right" ||
-    floatingPosition === "left" ||
-    floatingPosition === "right-top" ||
-    floatingPosition === "left-top");
-const isPill = isFloating && (floatingPosition === "bottom-right" || floatingPosition === "top-left");
+  (floatingPosition === "top-right" ||
+    floatingPosition === "top-left" ||
+    floatingPosition === "bottom-right" ||
+    floatingPosition === "bottom-left");
 const barColor = color || "var(--color-brand, currentColor)";
 
 const classes = [
@@ -128,10 +129,10 @@ const classes = [
   !isFloating && position === "bottom" ? "rp--full-bottom" : "",
   isVertical ? "rp--vert" : "",
   isVertical && floatingPosition === "left" ? "rp--vert-left" : "",
-  isVertical && floatingPosition === "right-top" ? "rp--vert-rt" : "",
-  isVertical && floatingPosition === "left-top" ? "rp--vert-lt" : "",
   isPill ? "rp--pill" : "",
+  isPill && floatingPosition === "top-right" ? "rp--pill-tr" : "",
   isPill && floatingPosition === "top-left" ? "rp--pill-tl" : "",
+  isPill && floatingPosition === "bottom-left" ? "rp--pill-bl" : "",
   displayMode === "percent" ? "rp--pct-only" : "",
 ]
   .filter(Boolean)
@@ -253,19 +254,6 @@ const cfg = {
     inset-inline-end: auto;
     inset-inline-start: 12px;
   }
-  /* Corner vertical bars: same bar, anchored 16px from the top instead
-     of vertically centered. "right-top" / "left-top" are corners; the
-     "top-left" PILL is a different value and is untouched. */
-  .rp--vert-rt {
-    top: 16px;
-    transform: none;
-  }
-  .rp--vert-lt {
-    inset-inline-end: auto;
-    inset-inline-start: 12px;
-    top: 16px;
-    transform: none;
-  }
   .rp--vert .rp-track {
     width: var(--rp-height);
     height: 140px;
@@ -282,7 +270,11 @@ const cfg = {
     margin-top: 6px;
     font-size: 11px;
   }
-  /* Floating pill: corner card with a mini bar and percentage inside. */
+  /* Floating pill: corner card with a mini bar and percentage inside.
+     Base is the bottom-right corner; each other corner overrides the
+     side(s) it changes. `.rp--pill-tl` used to override only top/bottom
+     and never moved the pill off the right edge, so the "top left pill"
+     rendered top-right (Dec 7) — every corner class must set both axes. */
   .rp--pill {
     display: flex;
     align-items: center;
@@ -295,9 +287,19 @@ const cfg = {
     border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
     box-shadow: 0 2px 12px rgb(0 0 0 / 0.15);
   }
+  .rp--pill-tr {
+    bottom: auto;
+    top: 16px;
+  }
   .rp--pill-tl {
     bottom: auto;
     top: 16px;
+    inset-inline-end: auto;
+    inset-inline-start: 16px;
+  }
+  .rp--pill-bl {
+    inset-inline-end: auto;
+    inset-inline-start: 16px;
   }
   .rp--pill .rp-track {
     width: 72px;
@@ -405,13 +407,13 @@ const cfg = {
 
     var isVertical =
       cfg.style === "floating" &&
-      (cfg.floatingPosition === "right" ||
-        cfg.floatingPosition === "left" ||
-        cfg.floatingPosition === "right-top" ||
-        cfg.floatingPosition === "left-top");
+      (cfg.floatingPosition === "right" || cfg.floatingPosition === "left");
     var isPill =
       cfg.style === "floating" &&
-      (cfg.floatingPosition === "bottom-right" || cfg.floatingPosition === "top-left");
+      (cfg.floatingPosition === "top-right" ||
+        cfg.floatingPosition === "top-left" ||
+        cfg.floatingPosition === "bottom-right" ||
+        cfg.floatingPosition === "bottom-left");
     var last = -1;
 
     function applyNarrow() {
