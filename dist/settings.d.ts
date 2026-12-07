@@ -58,15 +58,20 @@ export declare const SETTINGS_KEYS: (keyof ReadingProgressBarSettings)[];
  * exactly when it applies, and fields that do nothing in a given mode are
  * ignored by the component.
  *
- * Why the form sometimes looks unchanged after a deploy (diagnosed Dec 7):
- * the schema is resolved LIVE from the deployed plugin definition on
- * every settings request (emdash src/api/handlers/plugin-settings.ts,
- * getPluginSettingsSchema) and the admin SPA renders it in key order
- * (Object.entries, @emdash-cms/admin src/components/PluginSettings.tsx)
- * — nothing is snapshotted or cached at install time. If the form looks
- * unchanged, the admin tab was open across the redeploy and the running
- * SPA still holds the old schema in memory: hard-refresh the tab (or
- * close and reopen it) and the new order/labels appear.
+ * Why the form sometimes looks unchanged after a deploy (diagnosed Dec 7,
+ * corrected same day): the schema is resolved LIVE from the deployed plugin
+ * definition on every settings request (emdash
+ * src/api/handlers/plugin-settings.ts, getPluginSettingsSchema), the
+ * settings API answers `Cache-Control: private, no-store`, and the admin
+ * SPA renders it in key order (Object.entries, @emdash-cms/admin
+ * src/components/PluginSettings.tsx). The SPA's React Query cache is
+ * in-memory only (staleTime 1 minute, no persister), so a plain page
+ * reload always fetches the current schema — a hard refresh is NOT
+ * needed. If the form still looks unchanged after a reload, the redeploy
+ * had almost certainly not finished yet when the admin was opened (Dec 7:
+ * the site push took ~2 minutes, so the build started ~11:09:30 and David
+ * looked at 11:15, ~5 minutes in). The changes are also subtle — same 10
+ * fields, only one moved — so at a glance the form looks the same.
  */
 export declare const SETTINGS_SCHEMA: Record<string, SettingField>;
 /**

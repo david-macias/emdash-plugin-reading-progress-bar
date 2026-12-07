@@ -75,15 +75,20 @@ export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof ReadingProg
  * exactly when it applies, and fields that do nothing in a given mode are
  * ignored by the component.
  *
- * Why the form sometimes looks unchanged after a deploy (diagnosed Dec 7):
- * the schema is resolved LIVE from the deployed plugin definition on
- * every settings request (emdash src/api/handlers/plugin-settings.ts,
- * getPluginSettingsSchema) and the admin SPA renders it in key order
- * (Object.entries, @emdash-cms/admin src/components/PluginSettings.tsx)
- * — nothing is snapshotted or cached at install time. If the form looks
- * unchanged, the admin tab was open across the redeploy and the running
- * SPA still holds the old schema in memory: hard-refresh the tab (or
- * close and reopen it) and the new order/labels appear.
+ * Why the form sometimes looks unchanged after a deploy (diagnosed Dec 7,
+ * corrected same day): the schema is resolved LIVE from the deployed plugin
+ * definition on every settings request (emdash
+ * src/api/handlers/plugin-settings.ts, getPluginSettingsSchema), the
+ * settings API answers `Cache-Control: private, no-store`, and the admin
+ * SPA renders it in key order (Object.entries, @emdash-cms/admin
+ * src/components/PluginSettings.tsx). The SPA's React Query cache is
+ * in-memory only (staleTime 1 minute, no persister), so a plain page
+ * reload always fetches the current schema — a hard refresh is NOT
+ * needed. If the form still looks unchanged after a reload, the redeploy
+ * had almost certainly not finished yet when the admin was opened (Dec 7:
+ * the site push took ~2 minutes, so the build started ~11:09:30 and David
+ * looked at 11:15, ~5 minutes in). The changes are also subtle — same 10
+ * fields, only one moved — so at a glance the form looks the same.
  */
 export const SETTINGS_SCHEMA: Record<string, SettingField> = {
   style: {
@@ -148,7 +153,7 @@ export const SETTINGS_SCHEMA: Record<string, SettingField> = {
     type: "string",
     label: "Bar: color",
     description:
-      "A CSS color for the bar, e.g. #6d28d9. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
+      "A CSS color for the bar, e.g. 6d28d9 or #6d28d9 — the # is optional. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
   },
   articleSelector: {
     type: "string",
@@ -198,7 +203,7 @@ export function readSettings(
     ),
     displayMode: readSelect(source.displayMode, DISPLAY_MODES, DEFAULT_SETTINGS.displayMode),
     height: clampNumber(source.height, 2, 4, DEFAULT_SETTINGS.height),
-    color: typeof source.color === "string" ? source.color.trim() : DEFAULT_SETTINGS.color,
+    color: normalizeColor(source.color),
     articleSelector:
       typeof source.articleSelector === "string" && source.articleSelector.trim()
         ? source.articleSelector.trim()
@@ -229,4 +234,20 @@ function readSelect<T extends string>(
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
   return Math.min(max, Math.max(min, n));
+}
+
+/**
+ * A bare hex color ("6d28d9") is not a valid CSS color, so a fill using it
+ * goes transparent and the bar never shows the color (Dec 7: David entered
+ * 6d28d9 without # and the bar stayed the theme accent). The # is optional
+ * in the admin field: prepend it for bare 3-, 6-, or 8-digit hex values.
+ * Everything else — named colors, rgb()/hsl(), values already starting
+ * with #, empty string — passes through untouched.
+ */
+const BARE_HEX = /^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$|^[0-9a-fA-F]{8}$/;
+
+function normalizeColor(value: unknown): string {
+  if (typeof value !== "string") return DEFAULT_SETTINGS.color;
+  const trimmed = value.trim();
+  return BARE_HEX.test(trimmed) ? `#${trimmed}` : trimmed;
 }

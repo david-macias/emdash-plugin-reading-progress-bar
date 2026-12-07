@@ -100,6 +100,24 @@ describe("readSettings", () => {
     expect(readSettings({ articleSelector: "  main  " }).articleSelector).toBe("main");
     expect(readSettings({ articleSelector: "   " }).articleSelector).toBe("article");
   });
+
+  it("adds a missing # to bare hex colors", () => {
+    // Dec 7: David entered 6d28d9 without # and the bar never turned
+    // purple — a bare hex string is not a valid CSS color, so the fill
+    // went transparent. The # is optional in the admin field.
+    expect(readSettings({ color: "6d28d9" }).color).toBe("#6d28d9");
+    expect(readSettings({ color: "  6d28d9  " }).color).toBe("#6d28d9");
+    expect(readSettings({ color: "fff" }).color).toBe("#fff");
+    expect(readSettings({ color: "FFF" }).color).toBe("#FFF");
+    expect(readSettings({ color: "6d28d980" }).color).toBe("#6d28d980");
+    expect(readSettings({ color: "#6d28d9" }).color).toBe("#6d28d9");
+    expect(readSettings({ color: "" }).color).toBe("");
+    expect(readSettings({ color: "purple" }).color).toBe("purple");
+    expect(readSettings({ color: "rgb(109, 40, 217)" }).color).toBe(
+      "rgb(109, 40, 217)",
+    );
+    expect(readSettings({ color: "red" }).color).toBe("red");
+  });
 });
 
 describe("SETTINGS_SCHEMA", () => {
@@ -169,6 +187,11 @@ describe("SETTINGS_SCHEMA", () => {
     );
     expect(SETTINGS_SCHEMA.height.description).toMatch(/only applies when a bar is shown/i);
     expect(SETTINGS_SCHEMA.color.description).toMatch(/only applies when a bar is shown/i);
+  });
+
+  it("says the # is optional in the color description", () => {
+    expect(SETTINGS_SCHEMA.color.description).toMatch(/6d28d9 or #6d28d9/);
+    expect(SETTINGS_SCHEMA.color.description).toMatch(/# is optional/);
   });
 
   it("keeps the showOnPaths default empty and warns about /posts/", () => {

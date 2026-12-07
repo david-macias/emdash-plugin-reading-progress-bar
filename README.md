@@ -62,7 +62,7 @@ Open Plugins > Reading Progress Bar in the EmDash admin. All labels are in Engli
 | Floating bar: placement | `right` | `right`, `left`, `top-right`, `top-left`, `bottom-right`, or `bottom-left`. `right` / `left` are vertical edge bars; the four corners are pills. Only used when the style is floating. |
 | What to show | `bar+percent` | `bar` (bar only), `bar+percent` (bar plus percentage), or `percent` (percentage only). |
 | Bar: thickness (px) | `3` | 2-4. Only applies when a bar is shown. |
-| Bar: color | (empty) | A CSS color, e.g. `#6d28d9`. Empty means the theme accent color. Only applies when a bar is shown. |
+| Bar: color | (empty) | A CSS color, e.g. `6d28d9` or `#6d28d9` — the `#` is optional. Empty means the theme accent color. Only applies when a bar is shown. |
 | Article selector | `article` | CSS selector for the element progress is measured against. |
 | Show on paths | (empty) | Comma-separated path prefixes, e.g. `/blog/,/news/`. Empty means everywhere the component is placed. Only set a prefix such as `/posts/` if your posts actually live under that path: on dmacias.org posts live at the site root, so `/posts/` would hide the bar on every post. |
 | Minimum article height (px) | `600` | Hide the bar when the article is shorter than this, so short posts do not get a bar that jumps straight to 100%. |

@@ -125,7 +125,7 @@ Six settings only. All read through a defensive `readSettings()` that clamps num
 | floatingPosition | select | right | right, left, top-right, top-left, bottom-right, bottom-left | For floating style only. Right/left are vertical edge bars, centered vertically (default: right). The four corners are pills with a mini bar and percentage inside. (Dec 7: `right-top` / `left-top` vertical corner bars were removed before testing — David corrected the idea to corner pills. A stored `right-top` / `left-top` falls back to the default.) |
 | displayMode | select | bar+percent | bar, bar+percent, percent | What to show: bar only, bar plus percentage text, or percentage text only. In `percent` mode the height and color settings do nothing. |
 | height | number | 3 | 2-4 px | Bar thickness in px. Only applies when a bar is shown. |
-| color | string | (empty = theme accent) | CSS color or empty | Empty means use `var(--color-brand, currentColor)`. A set value overrides it. Only applies when a bar is shown. |
+| color | string | (empty = theme accent) | CSS color or empty | Empty means use `var(--color-brand, currentColor)`. A set value overrides it. Only applies when a bar is shown. The `#` is optional: a bare hex value (`6d28d9`) is normalized to `#6d28d9` by `readSettings()` (Dec 7 — a bare hex string is not a valid CSS color, so the fill went transparent and the bar never showed the color). |
 | articleSelector | string | article | CSS selector | Element progress is measured against. Default `article`. |
 | showOnPaths | string | (empty = everywhere) | comma-separated path prefixes | Only show when the page path starts with one of these. Empty means show everywhere the component is placed. Only set a prefix such as `/posts/` if posts actually live under that path: on dmacias.org posts live at the site root (`/[slug]`), so `/posts/` would hide the bar on every post. |
 | minArticleHeight | number | 600 | 0-5000 px | Hide the bar when the article is shorter than this. Prevents a bar that jumps to 100% on short posts. Default 600. |
@@ -147,16 +147,26 @@ applies; the component ignores fields that do nothing in the current mode.
 Tests in `tests/settings.test.ts` pin both the absence of conditional keys
 and the wording of those descriptions.
 
-Admin form freshness (diagnosed Dec 7): the form is NOT snapshotted at
-install. The schema is resolved live from the deployed plugin definition
-on every settings request (emdash `src/api/handlers/plugin-settings.ts`,
-`getPluginSettingsSchema`) and the admin SPA renders it in schema key
-order (`Object.entries`, @emdash-cms/admin
-`src/components/PluginSettings.tsx`). If the form looks unchanged after
-a deploy, the admin tab was open across the redeploy and the running SPA
-still holds the old schema in memory: hard-refresh the tab (or close and
-reopen it) and the new order and labels appear. No reinstall or re-seed
-is needed, and no code change can force a running SPA to reload.
+Admin form freshness (diagnosed Dec 7, corrected same day): the form is
+NOT snapshotted at install. The schema is resolved live from the deployed
+plugin definition on every settings request (emdash
+`src/api/handlers/plugin-settings.ts`, `getPluginSettingsSchema`), the
+settings API answers `Cache-Control: private, no-store` (emdash
+`src/api/error.ts`, `API_CACHE_HEADERS`), and the admin SPA renders it in
+schema key order (`Object.entries`, @emdash-cms/admin
+`src/components/PluginSettings.tsx`). The SPA's React Query cache is
+in-memory only — `staleTime` 1 minute, no query persister, no
+localStorage/IndexedDB persistence of query data anywhere in the admin
+bundles — so a plain page reload always fetches the current schema; a
+hard refresh is NOT needed. (An earlier note said hard-refresh; that was
+wrong.) If the form still looks unchanged after a reload, the cause is
+almost certainly timing: the redeploy had not finished yet when the admin
+was opened — Dec 7, the site push itself took ~2 minutes, so the build
+only started ~11:09:30 and David looked at 11:15, ~5 minutes in, inside
+the normal build window. The other half is that the changes are subtle:
+same 10 fields, only one field moved, labels only slightly regrouped, so
+at a glance the form looks the same. No reinstall or re-seed is needed,
+and no code change can force a running SPA tab to reload.
 
 ## 7. Component and script behavior
 
