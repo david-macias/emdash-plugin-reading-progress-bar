@@ -14,7 +14,7 @@ import type { SettingField } from "emdash";
 import type { BarPosition, BarStyle, DisplayMode, FloatingPosition } from "./types.js";
 export declare const BAR_STYLES: readonly ["full", "floating"];
 export declare const BAR_POSITIONS: readonly ["top", "bottom"];
-export declare const FLOATING_POSITIONS: readonly ["right", "left", "bottom-right", "top-left"];
+export declare const FLOATING_POSITIONS: readonly ["right", "left", "right-top", "left-top", "bottom-right", "top-left"];
 export declare const DISPLAY_MODES: readonly ["bar", "bar+percent", "percent"];
 export interface ReadingProgressBarSettings {
     /** Full-width edge bar, or a floating bar/pill that follows the viewport. */
@@ -40,7 +40,21 @@ export interface ReadingProgressBarSettings {
 }
 export declare const DEFAULT_SETTINGS: ReadingProgressBarSettings;
 export declare const SETTINGS_KEYS: (keyof ReadingProgressBarSettings)[];
-/** The admin settings form, rendered automatically by EmDash (keyed by setting name). */
+/**
+ * The admin settings form, rendered automatically by EmDash (keyed by
+ * setting name). Fields are ordered style-first: pick the style, then
+ * what to show, then the settings for that style.
+ *
+ * Conditional show/hide is NOT supported by EmDash's SettingField type
+ * (verified Dec 7 against installed emdash 1.7.0 src/plugins/types.ts:
+ * the union is only type/label/description/default/min/max/options/
+ * multiline/placeholder — no visibleWhen, dependsOn, showIf, condition,
+ * or hidden field anywhere in the package, and the Bluesky plugin has no
+ * precedent either). So the form cannot add/remove fields per style.
+ * Instead, every style-dependent field says up front in its description
+ * exactly when it applies, and fields that do nothing in a given mode are
+ * ignored by the component.
+ */
 export declare const SETTINGS_SCHEMA: Record<string, SettingField>;
 /**
  * Read settings defensively: any missing, null, or wrong-typed value falls

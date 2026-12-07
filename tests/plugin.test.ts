@@ -225,10 +225,12 @@ describe("astro entry (./astro)", () => {
   // In the floating vertical mode the percent text ("100%") was clipped:
   // the container was 3px wide with the text shifted by a translateX hack,
   // so it overflowed past the viewport edge (Dec 6). The container must
-  // fit its content, the track must stay --rp-height wide and centered,
-  // and the translate hack must be gone. Full-width and pill modes place
-  // the percent inside/near the bar and are unaffected.
-  it("sizes the vertical container to fit the percentage text", async () => {
+  // have a FIXED width so the track never moves as the digit count grows
+  // ("5%" -> "100%" used to widen a fit-content container and shift the
+  // bar sideways, Dec 7); the percent is centered inside that fixed box.
+  // Full-width and pill modes place the percent inside/near the bar and
+  // are unaffected.
+  it("sizes the vertical container to a fixed width so the track never shifts", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const componentPath = fileURLToPath(
@@ -237,10 +239,49 @@ describe("astro entry (./astro)", () => {
     const src = readFileSync(componentPath, "utf-8");
     expect(src).not.toContain("translateX(calc(-50% + 2px))");
     const vertBlock = src.slice(src.indexOf(".rp--vert {"), src.indexOf(".rp--vert-left"));
-    expect(vertBlock).toContain("width: fit-content;");
+    expect(vertBlock).not.toContain("width: fit-content;");
+    expect(vertBlock).toContain("width: 32px;");
     expect(vertBlock).toContain("align-items: center;");
     const trackBlock = src.slice(src.indexOf(".rp--vert .rp-track {"), src.indexOf(".rp--vert .rp-fill"));
     expect(trackBlock).toContain("width: var(--rp-height);");
     expect(trackBlock).toContain("height: 140px;");
+    // The percent fills the fixed box and centers inside it, so its
+    // width can never move the container or overflow the viewport edge.
+    const pctBlock = src.slice(src.indexOf(".rp--vert .rp-pct {"), src.indexOf("/* Floating pill"));
+    expect(pctBlock).toContain("width: 100%;");
+    expect(pctBlock).toContain("text-align: center;");
+  });
+
+  // Corner placements (Dec 7): "right-top" and "left-top" are vertical
+  // bars anchored 16px from the top. "top-left" is the top-left PILL
+  // and must keep working exactly as before.
+  it("supports top-right and top-left corner vertical bars", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const componentPath = fileURLToPath(
+      new URL("../astro/ReadingProgress.astro", import.meta.url),
+    );
+    const src = readFileSync(componentPath, "utf-8");
+    // Render-time classification and classes.
+    expect(src).toContain('floatingPosition === "right-top"');
+    expect(src).toContain('floatingPosition === "left-top"');
+    expect(src).toContain('"rp--vert-rt"');
+    expect(src).toContain('"rp--vert-lt"');
+    // Corner CSS: 16px from the top, no vertical centering, same edge
+    // inset as the centered bars, same 140px track (via .rp--vert).
+    const rtBlock = src.slice(src.indexOf(".rp--vert-rt {"), src.indexOf(".rp--vert-lt"));
+    expect(rtBlock).toContain("top: 16px;");
+    expect(rtBlock).toContain("transform: none;");
+    const ltBlock = src.slice(src.indexOf(".rp--vert-lt {"), src.indexOf(".rp--vert .rp-track"));
+    expect(ltBlock).toContain("top: 16px;");
+    expect(ltBlock).toContain("inset-inline-start: 12px;");
+    // The inline script must treat corners as vertical (fill by height),
+    // and the narrow-screen fallback must still turn them into the
+    // bottom-right pill like the centered bars.
+    expect(src).toContain('cfg.floatingPosition === "right-top"');
+    expect(src).toContain('cfg.floatingPosition === "left-top"');
+    // The top-left pill is untouched.
+    expect(src).toContain('floatingPosition === "top-left" ? "rp--pill-tl"');
+    expect(src).toContain(".rp--pill-tl {");
   });
 });

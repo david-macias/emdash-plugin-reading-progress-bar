@@ -12,7 +12,7 @@
  */
 export const BAR_STYLES = ["full", "floating"];
 export const BAR_POSITIONS = ["top", "bottom"];
-export const FLOATING_POSITIONS = ["right", "left", "bottom-right", "top-left"];
+export const FLOATING_POSITIONS = ["right", "left", "right-top", "left-top", "bottom-right", "top-left"];
 export const DISPLAY_MODES = ["bar", "bar+percent", "percent"];
 export const DEFAULT_SETTINGS = {
     style: "floating",
@@ -27,7 +27,21 @@ export const DEFAULT_SETTINGS = {
     customLabel: "",
 };
 export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS);
-/** The admin settings form, rendered automatically by EmDash (keyed by setting name). */
+/**
+ * The admin settings form, rendered automatically by EmDash (keyed by
+ * setting name). Fields are ordered style-first: pick the style, then
+ * what to show, then the settings for that style.
+ *
+ * Conditional show/hide is NOT supported by EmDash's SettingField type
+ * (verified Dec 7 against installed emdash 1.7.0 src/plugins/types.ts:
+ * the union is only type/label/description/default/min/max/options/
+ * multiline/placeholder — no visibleWhen, dependsOn, showIf, condition,
+ * or hidden field anywhere in the package, and the Bluesky plugin has no
+ * precedent either). So the form cannot add/remove fields per style.
+ * Instead, every style-dependent field says up front in its description
+ * exactly when it applies, and fields that do nothing in a given mode are
+ * ignored by the component.
+ */
 export const SETTINGS_SCHEMA = {
     style: {
         type: "select",
@@ -39,10 +53,21 @@ export const SETTINGS_SCHEMA = {
         ],
         default: DEFAULT_SETTINGS.style,
     },
+    displayMode: {
+        type: "select",
+        label: "What to show",
+        description: "Bar only, bar plus percentage text, or percentage text only. For a vertical floating bar the percentage sits below the bar; for a pill it sits inside. In Percentage only mode the bar thickness and color settings do nothing.",
+        options: [
+            { value: "bar", label: "Bar only" },
+            { value: "bar+percent", label: "Bar and percentage" },
+            { value: "percent", label: "Percentage only" },
+        ],
+        default: DEFAULT_SETTINGS.displayMode,
+    },
     position: {
         type: "select",
         label: "Full bar position",
-        description: "Edge for the full-width bar. Only used when the bar style is full-width.",
+        description: "Only applies when Bar style is Full-width bar. Edge for the full-width bar; ignored for a floating bar.",
         options: [
             { value: "top", label: "Top" },
             { value: "bottom", label: "Bottom" },
@@ -52,30 +77,21 @@ export const SETTINGS_SCHEMA = {
     floatingPosition: {
         type: "select",
         label: "Floating position",
-        description: "Where the floating bar sits. Right and left are vertical edge bars; bottom-right and top-left are pills with a mini bar and percentage.",
+        description: "Only applies when Bar style is Floating bar. Right and left are vertical edge bars centered vertically; top right corner and top left corner are vertical bars anchored near the top; bottom-right and top-left are pills with a mini bar and percentage inside.",
         options: [
             { value: "right", label: "Right edge" },
             { value: "left", label: "Left edge" },
+            { value: "right-top", label: "Top right corner" },
+            { value: "left-top", label: "Top left corner" },
             { value: "bottom-right", label: "Bottom right pill" },
             { value: "top-left", label: "Top left pill" },
         ],
         default: DEFAULT_SETTINGS.floatingPosition,
     },
-    displayMode: {
-        type: "select",
-        label: "What to show",
-        description: "Bar only, bar plus percentage text, or percentage text only. For a vertical floating bar the percentage sits below the bar; for a pill it sits inside.",
-        options: [
-            { value: "bar", label: "Bar only" },
-            { value: "bar+percent", label: "Bar and percentage" },
-            { value: "percent", label: "Percentage only" },
-        ],
-        default: DEFAULT_SETTINGS.displayMode,
-    },
     height: {
         type: "number",
         label: "Bar thickness (px)",
-        description: "Bar thickness in pixels (2-4).",
+        description: "Bar thickness in pixels (2-4). Only applies when a bar is shown (Bar only, or Bar and percentage); ignored in Percentage only mode.",
         default: DEFAULT_SETTINGS.height,
         min: 2,
         max: 4,
@@ -83,7 +99,7 @@ export const SETTINGS_SCHEMA = {
     color: {
         type: "string",
         label: "Bar color",
-        description: "A CSS color for the bar, e.g. #6d28d9. Leave empty to use the theme accent color.",
+        description: "A CSS color for the bar, e.g. #6d28d9. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
     },
     articleSelector: {
         type: "string",
@@ -93,7 +109,7 @@ export const SETTINGS_SCHEMA = {
     showOnPaths: {
         type: "string",
         label: "Show on paths",
-        description: "Comma-separated path prefixes to show the bar on, e.g. /posts/,/blog/. Leave empty to show it everywhere the component is placed.",
+        description: "Comma-separated path prefixes to show the bar on, e.g. /blog/,/news/. Leave empty to show it everywhere the component is placed. Only set a prefix such as /posts/ if your posts actually live under that path: on dmacias.org posts live at the site root (/[slug]), so /posts/ would hide the bar on every post.",
     },
     minArticleHeight: {
         type: "number",

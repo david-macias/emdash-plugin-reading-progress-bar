@@ -29,7 +29,7 @@ import type { ConfigResponse } from "emdash-plugin-reading-progress-bar/types";
 interface Props {
   style?: "full" | "floating";
   position?: "top" | "bottom";
-  floatingPosition?: "right" | "left" | "bottom-right" | "top-left";
+  floatingPosition?: "right" | "left" | "right-top" | "left-top" | "bottom-right" | "top-left";
   displayMode?: "bar" | "bar+percent" | "percent";
   height?: number;
   color?: string;
@@ -99,7 +99,7 @@ const style = styleProp ?? oneOf(stored?.style, ["full", "floating"] as const, "
 const position = positionProp ?? oneOf(stored?.position, ["top", "bottom"] as const, "top");
 const floatingPosition =
   floatingPositionProp ??
-  oneOf(stored?.floatingPosition, ["right", "left", "bottom-right", "top-left"] as const, "right");
+  oneOf(stored?.floatingPosition, ["right", "left", "right-top", "left-top", "bottom-right", "top-left"] as const, "right");
 const displayMode =
   displayModeProp ??
   oneOf(stored?.displayMode, ["bar", "bar+percent", "percent"] as const, "bar+percent");
@@ -113,7 +113,12 @@ const label = labelProp ?? str(stored?.customLabel, "");
 const showBar = displayMode !== "percent";
 const showPercent = displayMode !== "bar";
 const isFloating = style === "floating";
-const isVertical = isFloating && (floatingPosition === "right" || floatingPosition === "left");
+const isVertical =
+  isFloating &&
+  (floatingPosition === "right" ||
+    floatingPosition === "left" ||
+    floatingPosition === "right-top" ||
+    floatingPosition === "left-top");
 const isPill = isFloating && (floatingPosition === "bottom-right" || floatingPosition === "top-left");
 const barColor = color || "var(--color-brand, currentColor)";
 
@@ -123,6 +128,8 @@ const classes = [
   !isFloating && position === "bottom" ? "rp--full-bottom" : "",
   isVertical ? "rp--vert" : "",
   isVertical && floatingPosition === "left" ? "rp--vert-left" : "",
+  isVertical && floatingPosition === "right-top" ? "rp--vert-rt" : "",
+  isVertical && floatingPosition === "left-top" ? "rp--vert-lt" : "",
   isPill ? "rp--pill" : "",
   isPill && floatingPosition === "top-left" ? "rp--pill-tl" : "",
   displayMode === "percent" ? "rp--pct-only" : "",
@@ -223,11 +230,16 @@ const cfg = {
     bottom: calc(var(--rp-height) + 4px);
   }
   /* Floating vertical bar: right or left edge, fill grows top to bottom.
-     The container is wide enough for the percentage text ("100%" is
-     ~25px); only the track itself stays --rp-height wide, centered by the
-     flex column. The container used to be --rp-height (3px) wide with the
-     percent shifted by a translateX hack, so "100%" overflowed past the
-     viewport edge and was clipped (Dec 6). */
+     The container has a FIXED width (32px) so the percentage text can
+     never move the track: "5%" and "100%" are both centered in the same
+     32px box, so the bar stays at a fixed distance from the viewport
+     edge at every value (Dec 7 — the text used to widen the fit-content
+     container and shift the bar sideways as digits were added). The
+     container used to be --rp-height (3px) wide with the percent shifted
+     by a translateX hack, so "100%" overflowed past the viewport edge
+     and was clipped (Dec 6); 32px holds "100%" at 11px bold with room
+     to spare, so the text never overflows the edge either. Only the
+     track itself stays --rp-height wide, centered by the flex column. */
   .rp--vert {
     inset-inline-end: 12px;
     top: 50%;
@@ -235,11 +247,24 @@ const cfg = {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: fit-content;
+    width: 32px;
   }
   .rp--vert-left {
     inset-inline-end: auto;
     inset-inline-start: 12px;
+  }
+  /* Corner vertical bars: same bar, anchored 16px from the top instead
+     of vertically centered. "right-top" / "left-top" are corners; the
+     "top-left" PILL is a different value and is untouched. */
+  .rp--vert-rt {
+    top: 16px;
+    transform: none;
+  }
+  .rp--vert-lt {
+    inset-inline-end: auto;
+    inset-inline-start: 12px;
+    top: 16px;
+    transform: none;
   }
   .rp--vert .rp-track {
     width: var(--rp-height);
@@ -252,6 +277,8 @@ const cfg = {
   }
   .rp--vert .rp-pct {
     display: block;
+    width: 100%;
+    text-align: center;
     margin-top: 6px;
     font-size: 11px;
   }
@@ -377,7 +404,11 @@ const cfg = {
     if (!article) return;
 
     var isVertical =
-      cfg.style === "floating" && (cfg.floatingPosition === "right" || cfg.floatingPosition === "left");
+      cfg.style === "floating" &&
+      (cfg.floatingPosition === "right" ||
+        cfg.floatingPosition === "left" ||
+        cfg.floatingPosition === "right-top" ||
+        cfg.floatingPosition === "left-top");
     var isPill =
       cfg.style === "floating" &&
       (cfg.floatingPosition === "bottom-right" || cfg.floatingPosition === "top-left");

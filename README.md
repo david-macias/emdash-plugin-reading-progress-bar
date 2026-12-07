@@ -12,10 +12,11 @@ By default the bar floats: a thin vertical bar on the right edge of the viewport
 
 - **Floating, right edge (default):** vertical bar, 4px wide, 140px tall, centered on the right edge, fill grows top to bottom.
 - **Floating, left edge:** same, on the left edge.
+- **Floating, top right / top left corner:** same vertical bar, anchored 16px from the top of the viewport.
 - **Floating pill, bottom-right or top-left:** a small pill with a mini bar and percentage inside.
 - **Full-width bar:** the classic 3px bar pinned to the top or bottom edge of the page.
 
-On screens narrower than 640px a vertical edge bar becomes a bottom-right pill, so it never overlaps narrow article text.
+On screens narrower than 640px a vertical edge bar (including the corner bars) becomes a bottom-right pill, so it never overlaps narrow article text. The percentage text sits in a fixed-width box under the vertical bar, so the bar never shifts sideways as the digits grow from `5%` to `100%`.
 
 ## What it does not do
 
@@ -53,18 +54,18 @@ No data to migrate, no API key, no redeploy of content. Uninstall by removing th
 
 ## Settings
 
-Open Plugins > Reading Progress Bar in the EmDash admin. All labels are in English in v1.
+Open Plugins > Reading Progress Bar in the EmDash admin. All labels are in English in v1. EmDash does not support hiding settings based on another setting, so every field is always shown; each one says in its help text when it applies.
 
 | Setting | Default | Notes |
 |---|---|---|
 | Bar style | `floating` | `full` (full-width edge bar) or `floating` (floating bar or pill). |
 | Full bar position | `top` | Only used when the style is full-width. `top` or `bottom`. |
-| Floating position | `right` | `right`, `left`, `bottom-right`, or `top-left`. |
+| Floating position | `right` | `right`, `left`, `right-top`, `left-top`, `bottom-right`, or `top-left`. `right-top` / `left-top` are vertical bars anchored near the top; `top-left` is the top-left pill. Only used when the style is floating. |
 | What to show | `bar+percent` | `bar` (bar only), `bar+percent` (bar plus percentage), or `percent` (percentage only). |
-| Bar thickness (px) | `3` | 2-4. |
-| Bar color | (empty) | A CSS color, e.g. `#6d28d9`. Empty means the theme accent color. |
+| Bar thickness (px) | `3` | 2-4. Only applies when a bar is shown. |
+| Bar color | (empty) | A CSS color, e.g. `#6d28d9`. Empty means the theme accent color. Only applies when a bar is shown. |
 | Article selector | `article` | CSS selector for the element progress is measured against. |
-| Show on paths | (empty) | Comma-separated path prefixes, e.g. `/posts/,/blog/`. Empty means everywhere the component is placed. |
+| Show on paths | (empty) | Comma-separated path prefixes, e.g. `/blog/,/news/`. Empty means everywhere the component is placed. Only set a prefix such as `/posts/` if your posts actually live under that path: on dmacias.org posts live at the site root, so `/posts/` would hide the bar on every post. |
 | Minimum article height (px) | `600` | Hide the bar when the article is shorter than this, so short posts do not get a bar that jumps straight to 100%. |
 | Custom aria label | (empty) | Overrides the translated screen-reader label. |
 

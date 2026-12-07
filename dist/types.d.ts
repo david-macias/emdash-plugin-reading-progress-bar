@@ -8,8 +8,10 @@
 export type BarStyle = "full" | "floating";
 /** Edge for the full-width bar. */
 export type BarPosition = "top" | "bottom";
-/** Placement for the floating bar/pill. */
-export type FloatingPosition = "right" | "left" | "bottom-right" | "top-left";
+/** Placement for the floating bar/pill. `right-top` / `left-top` are vertical
+ * corner bars; `top-left` (no hyphen after "top") is the top-left PILL and
+ * is kept for backward compatibility — do not rename either. */
+export type FloatingPosition = "right" | "left" | "right-top" | "left-top" | "bottom-right" | "top-left";
 /** What the component shows: bar only, bar plus percentage, or percentage only. */
 export type DisplayMode = "bar" | "bar+percent" | "percent";
 import type { ReadingProgressBarSettings } from "./settings.js";

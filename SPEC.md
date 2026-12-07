@@ -122,16 +122,29 @@ Six settings only. All read through a defensive `readSettings()` that clamps num
 |---|---|---|---|---|
 | style | select | floating | full, floating | Full-width bar or floating bar. Floating is the default. |
 | position | select | top | top, bottom | For full style only. Fixed bar at top or bottom of viewport. |
-| floatingPosition | select | right | right, left, bottom-right, top-left | For floating style only. Right edge vertical is the default. |
-| displayMode | select | bar+percent | bar, bar+percent, percent | What to show: bar only, bar plus percentage text, or percentage text only. |
-| height | number | 3 | 2-4 px | Bar thickness in px. |
-| color | string | (empty = theme accent) | CSS color or empty | Empty means use `var(--color-brand, currentColor)`. A set value overrides it. |
+| floatingPosition | select | right | right, left, right-top, left-top, bottom-right, top-left | For floating style only. Right edge vertical is the default. `right-top` / `left-top` are vertical bars anchored near the top (Dec 7); `top-left` is the top-left pill, not a corner bar. |
+| displayMode | select | bar+percent | bar, bar+percent, percent | What to show: bar only, bar plus percentage text, or percentage text only. In `percent` mode the height and color settings do nothing. |
+| height | number | 3 | 2-4 px | Bar thickness in px. Only applies when a bar is shown. |
+| color | string | (empty = theme accent) | CSS color or empty | Empty means use `var(--color-brand, currentColor)`. A set value overrides it. Only applies when a bar is shown. |
 | articleSelector | string | article | CSS selector | Element progress is measured against. Default `article`. |
-| showOnPaths | string | (empty = everywhere) | comma-separated path prefixes | Only show when the page path starts with one of these. Empty means show everywhere the component is placed. |
+| showOnPaths | string | (empty = everywhere) | comma-separated path prefixes | Only show when the page path starts with one of these. Empty means show everywhere the component is placed. Only set a prefix such as `/posts/` if posts actually live under that path: on dmacias.org posts live at the site root (`/[slug]`), so `/posts/` would hide the bar on every post. |
 | minArticleHeight | number | 600 | 0-5000 px | Hide the bar when the article is shorter than this. Prevents a bar that jumps to 100% on short posts. Default 600. |
 | customLabel | string | (empty) | any text | Overrides the translated aria label. Empty means use the locale dictionary. |
 
 Admin labels are English only in v1. See section 8.
+
+Conditional settings: EmDash's `SettingField` type does NOT support
+conditional show/hide (verified Dec 7 against installed emdash 1.7.0
+`src/plugins/types.ts`: the union is only type/label/description/
+default/min/max/options/multiline/placeholder — no `visibleWhen`,
+`dependsOn`, `showIf`, `condition`, or `hidden` anywhere in the package,
+and the Bluesky plugin has no precedent). The admin form therefore always
+shows every field. Instead the form is ordered style-first (style, then
+what to show, then the settings for that style) and every style-dependent
+field says in its description exactly when it applies; the component
+ignores fields that do nothing in the current mode. Tests in
+`tests/settings.test.ts` pin both the absence of conditional keys and the
+wording of those descriptions.
 
 ## 7. Component and script behavior
 
@@ -313,11 +326,20 @@ Yes, doable and still small. Same progress math, same script, only CSS positioni
 - When `style` is `floating`, new setting `floatingPosition` (default `right`):
   - `right` (recommended default for floating): vertical bar, fixed right edge, centered vertically, 4px wide, 140px tall, fill grows top to bottom.
   - `left`: same, left edge.
+  - `right-top` (Dec 7): same vertical bar, anchored 16px from the top on the right edge.
+  - `left-top` (Dec 7): same vertical bar, anchored 16px from the top on the left edge. Note `left-top` is a corner bar; `top-left` is the top-left pill and is kept for backward compatibility — do not rename either.
   - `bottom-right`: pill, fixed bottom right, 160px wide, mini bar plus percent text inside.
   - `top-left`: pill, fixed top left, same pill content.
   - `top` full-width remains available for comparison, but is not a floating position.
+- Vertical bar layout (Dec 6-7): the container is a fixed 32px wide, so the
+  percentage text can never move the track — "5%" and "100%" are centered
+  in the same box, and "100%" fits inside it without overflowing the
+  viewport edge. The track itself stays `--rp-height` wide and centered.
+  (Dec 6 the container was 3px wide with a translateX hack, which clipped
+  "100%"; the Dec 6 fix made it fit-content, which fixed the clipping but
+  let the bar shift sideways as digits were added, Dec 7.)
 - Implementation is `position: fixed` in the real plugin (absolute in the mockup only, so it stays inside the demo card). No JS scroll-following code is needed. Fixed elements stay with the viewport by definition, so the bar "comes down with you" for free.
 - Cost: about 20-30 lines of CSS plus two settings. No new dependencies, no tracking. Performance budget unchanged.
-- Mobile note: right/left edge vertical bars can overlap narrow content, so on screens under 640px default to the bottom-right pill, or hide the vertical bar and show the pill. Document this in README.
+- Mobile note: right/left edge vertical bars can overlap narrow content, so on screens under 640px default to the bottom-right pill, or hide the vertical bar and show the pill. Document this in README. The corner bars (`right-top`, `left-top`) fall back to the same bottom-right pill under 640px.
 - Display mode (added Dec 5): new setting `displayMode` with three options: `bar` (bar only), `bar+percent` (default, bar plus percentage text), `percent` (percentage text only, no bar). Applies to both full and floating styles. For a vertical floating bar, percent text sits below the bar. For a pill, percent text sits inside the pill next to the mini bar, or alone when mode is `percent`. For a full-width bar, percent text sits at the end of the bar when mode is `bar+percent` or `percent`. Percent text is visual only; the aria value still carries the number for screen readers.
 - Accessibility unchanged: same `role="progressbar"`, same aria label and valuetext. Pill percent text is visual only, aria still carries the value.

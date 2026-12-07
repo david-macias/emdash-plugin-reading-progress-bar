@@ -56,6 +56,17 @@ describe("readSettings", () => {
       "bottom-right",
     );
     expect(readSettings({ floatingPosition: "center" }).floatingPosition).toBe("right");
+    // Corner vertical bars (Dec 7): accepted, and "top-left" still means
+    // the pill, not a corner bar — the two names must not be conflated.
+    expect(readSettings({ floatingPosition: "right-top" }).floatingPosition).toBe(
+      "right-top",
+    );
+    expect(readSettings({ floatingPosition: "left-top" }).floatingPosition).toBe(
+      "left-top",
+    );
+    expect(readSettings({ floatingPosition: "top-left" }).floatingPosition).toBe(
+      "top-left",
+    );
     expect(readSettings({ displayMode: "bar" }).displayMode).toBe("bar");
     expect(readSettings({ displayMode: "percent" }).displayMode).toBe("percent");
     expect(readSettings({ displayMode: "everything" }).displayMode).toBe("bar+percent");
@@ -103,5 +114,61 @@ describe("SETTINGS_SCHEMA", () => {
     expect(SETTINGS_SCHEMA.displayMode.default).toBe("bar+percent");
     expect(SETTINGS_SCHEMA.height.default).toBe(3);
     expect(SETTINGS_SCHEMA.minArticleHeight.default).toBe(600);
+  });
+
+  it("offers the corner placements without renaming the top-left pill", () => {
+    const values = (SETTINGS_SCHEMA.floatingPosition as any).options.map(
+      (o: any) => o.value,
+    );
+    expect(values).toEqual([
+      "right",
+      "left",
+      "right-top",
+      "left-top",
+      "bottom-right",
+      "top-left",
+    ]);
+    const labels = Object.fromEntries(
+      (SETTINGS_SCHEMA.floatingPosition as any).options.map((o: any) => [o.value, o.label]),
+    );
+    expect(labels["right-top"]).toBe("Top right corner");
+    expect(labels["left-top"]).toBe("Top left corner");
+    expect(labels["top-left"]).toBe("Top left pill");
+  });
+
+  // Conditional show/hide is NOT supported by EmDash's SettingField type
+  // (verified Dec 7 against installed emdash 1.7.0: no visibleWhen /
+  // dependsOn / showIf / condition / hidden anywhere in the package).
+  // The schema therefore cannot hide fields per style; instead every
+  // style-dependent field must say in its description when it applies.
+  // These tests pin that fallback so a future edit cannot silently drop it.
+  it("has no conditional-visibility keys on any field", () => {
+    const forbidden = ["visibleWhen", "dependsOn", "showIf", "condition", "hidden"];
+    for (const field of Object.values(SETTINGS_SCHEMA)) {
+      for (const bad of forbidden) {
+        expect(field as Record<string, unknown>).not.toHaveProperty(bad);
+      }
+    }
+  });
+
+  it("states in each description exactly when the setting applies", () => {
+    expect(SETTINGS_SCHEMA.position.description).toMatch(/only applies when.*full-width/i);
+    expect(SETTINGS_SCHEMA.floatingPosition.description).toMatch(
+      /only applies when.*floating/i,
+    );
+    expect(SETTINGS_SCHEMA.height.description).toMatch(/only applies when a bar is shown/i);
+    expect(SETTINGS_SCHEMA.color.description).toMatch(/only applies when a bar is shown/i);
+  });
+
+  it("keeps the showOnPaths default empty and warns about /posts/", () => {
+    expect(DEFAULT_SETTINGS.showOnPaths).toBe("");
+    expect(SETTINGS_SCHEMA.showOnPaths.description).toMatch(
+      /leave empty to show it everywhere/i,
+    );
+    // Posts on dmacias.org live at /[slug], not /posts/ — a /posts/
+    // default hid the bar on every post (Dec 6). The description must
+    // say so plainly.
+    expect(SETTINGS_SCHEMA.showOnPaths.description).toMatch(/\/posts\//);
+    expect(SETTINGS_SCHEMA.showOnPaths.description).toMatch(/site root/);
   });
 });
