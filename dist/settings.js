@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS = {
     height: 3,
     color: "",
     articleSelector: "article",
-    showOnPaths: "/posts/",
+    showOnPaths: "",
     minArticleHeight: 600,
     customLabel: "",
 };

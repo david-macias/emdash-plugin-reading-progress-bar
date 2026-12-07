@@ -11,7 +11,7 @@ describe("readSettings", () => {
       height: 3,
       color: "",
       articleSelector: "article",
-      showOnPaths: "/posts/",
+      showOnPaths: "",
       minArticleHeight: 600,
       customLabel: "",
     });
@@ -76,7 +76,7 @@ describe("readSettings", () => {
     expect(settings.minArticleHeight).toBe(0);
     expect(settings.color).toBe("");
     expect(settings.articleSelector).toBe("article");
-    expect(settings.showOnPaths).toBe("/posts/");
+    expect(settings.showOnPaths).toBe("");
     expect(settings.customLabel).toBe("");
     expect(readSettings({ height: 1 }).height).toBe(2);
     expect(readSettings({ height: "3" }).height).toBe(3);

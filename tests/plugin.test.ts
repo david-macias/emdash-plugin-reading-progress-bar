@@ -92,4 +92,21 @@ describe("astro entry (./astro)", () => {
     const src = readFileSync(entryPath, "utf-8");
     expect(src).toContain("export const blockComponents = {};");
   });
+
+  // The component's showOnPaths prop default must be empty: single posts
+  // live at /[slug], not /posts/, so a "/posts/" default kept the bar
+  // hidden on every post on dmacias.org (Dec 6). The component cannot be
+  // imported in vitest (it renders a .astro file), so this checks the
+  // component source text, and tests/settings.test.ts covers the
+  // DEFAULT_SETTINGS side of the same default.
+  it("defaults showOnPaths to empty in the component", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const componentPath = fileURLToPath(
+      new URL("../astro/ReadingProgress.astro", import.meta.url),
+    );
+    const src = readFileSync(componentPath, "utf-8");
+    expect(src).toContain('showOnPaths = "",');
+    expect(src).not.toContain('showOnPaths = "/posts/"');
+  });
 });

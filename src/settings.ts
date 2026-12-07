@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS: ReadingProgressBarSettings = {
   height: 3,
   color: "",
   articleSelector: "article",
-  showOnPaths: "/posts/",
+  showOnPaths: "",
   minArticleHeight: 600,
   customLabel: "",
 };

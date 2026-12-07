@@ -122,7 +122,7 @@ Six settings only. All read through a defensive `readSettings()` that clamps num
 | height | number | 3 | 2-4 px | Bar thickness in px. |
 | color | string | (empty = theme accent) | CSS color or empty | Empty means use `var(--color-brand, currentColor)`. A set value overrides it. |
 | articleSelector | string | article | CSS selector | Element progress is measured against. Default `article`. |
-| showOnPaths | string | /posts/ | comma-separated path prefixes | Only show when the page path starts with one of these. Empty means show everywhere the component is placed. |
+| showOnPaths | string | (empty = everywhere) | comma-separated path prefixes | Only show when the page path starts with one of these. Empty means show everywhere the component is placed. |
 | minArticleHeight | number | 600 | 0-5000 px | Hide the bar when the article is shorter than this. Prevents a bar that jumps to 100% on short posts. Default 600. |
 | customLabel | string | (empty) | any text | Overrides the translated aria label. Empty means use the locale dictionary. |
 
@@ -284,7 +284,7 @@ Uninstall: remove the component and the plugin line. No data to clean up, no dat
 1. Name: `emdash-plugin-reading-progress-bar` (updated Dec 5 per your note: progress alone was not specific enough). Keep the `emdash-plugin-` prefix to match Bluesky.
 2. Default position: top (recommended, familiar) vs bottom.
 3. Default color: empty = theme accent (recommended) vs a fixed purple/blue.
-4. Default paths: `/posts/` only (recommended) vs everywhere the component is placed.
+4. Default paths: empty = everywhere the component is placed (changed Dec 6: single posts live at `/[slug]`, not `/posts/`, so a `/posts/` default hid the bar on dmacias.org).
 5. Default minimum height: 600 px (recommended) vs 400 px.
 6. Repo visibility: public (recommended, like Bluesky) vs private until 0.1.0 is tested.
 
