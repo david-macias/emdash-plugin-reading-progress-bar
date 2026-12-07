@@ -1,1 +1,1 @@
-{"version":3,"file":"index.js","sourceRoot":"","sources":["../../src/astro/index.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;GAUG;AAEH,OAAO,eAAe,MAAM,mCAAmC,CAAC;AAEhE,OAAO,EAAE,eAAe,EAAE,CAAC;AAC3B,eAAe,eAAe,CAAC"}
+{"version":3,"file":"index.js","sourceRoot":"","sources":["../../src/astro/index.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;GAUG;AAEH,OAAO,eAAe,MAAM,mCAAmC,CAAC;AAEhE,OAAO,EAAE,eAAe,EAAE,CAAC;AAC3B,eAAe,eAAe,CAAC;AAE/B,yEAAyE;AACzE,uEAAuE;AACvE,2EAA2E;AAC3E,0BAA0B;AAC1B,MAAM,CAAC,MAAM,eAAe,GAAG,EAAE,CAAC"}

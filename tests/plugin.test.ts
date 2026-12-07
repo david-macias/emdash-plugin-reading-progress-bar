@@ -75,3 +75,21 @@ describe("hooks", () => {
     }
   });
 });
+
+describe("astro entry (./astro)", () => {
+  // EmDash statically imports `blockComponents` from every native plugin's
+  // ./astro entry at build time (virtual:emdash/block-components), so a
+  // missing export fails the host build with [MISSING_EXPORT]. This plugin
+  // is template-only and has no editor blocks, so the map must exist and
+  // be empty. The entry cannot be imported in vitest (it re-exports a
+  // .astro file), so the check is on the entry's source text instead.
+  it("exports an empty blockComponents map", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const entryPath = fileURLToPath(
+      new URL("../src/astro/index.ts", import.meta.url),
+    );
+    const src = readFileSync(entryPath, "utf-8");
+    expect(src).toContain("export const blockComponents = {};");
+  });
+});

@@ -12,4 +12,5 @@
 import ReadingProgress from "../../astro/ReadingProgress.astro";
 export { ReadingProgress };
 export default ReadingProgress;
+export declare const blockComponents: {};
 //# sourceMappingURL=index.d.ts.map

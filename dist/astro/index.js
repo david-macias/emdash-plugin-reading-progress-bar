@@ -12,4 +12,9 @@
 import ReadingProgress from "../../astro/ReadingProgress.astro";
 export { ReadingProgress };
 export default ReadingProgress;
+// EmDash statically imports `blockComponents` from every native plugin's
+// ./astro entry (virtual:emdash/block-components), so this export must
+// exist even though this plugin has no editor blocks: it is template-only,
+// so the map stays empty.
+export const blockComponents = {};
 //# sourceMappingURL=index.js.map
