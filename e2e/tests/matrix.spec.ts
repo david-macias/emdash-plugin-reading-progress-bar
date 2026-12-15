@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 // @ts-expect-error plain .mjs shared with the Astro harness
 import { combos } from "../combinations.mjs";
-import { box, fillRatio, open, pct, root, scrollToPercent, track, viewport } from "./helpers";
+import {
+  box,
+  fillAnchorOffset,
+  fillRatio,
+  open,
+  pct,
+  root,
+  scrollToPercent,
+  track,
+  viewport,
+} from "./helpers";
 
 interface Combo {
   id: string;
@@ -51,6 +61,9 @@ for (const combo of combos as Combo[]) {
       const ratio = await fillRatio(page, axis);
       expect(ratio, `fill should be ~half at 50%, got ${ratio}`).toBeGreaterThan(0.42);
       expect(ratio).toBeLessThan(0.58);
+      // Fill must grow from the track's start edge, not the center.
+      const anchor = await fillAnchorOffset(page, axis);
+      expect(Math.abs(anchor), `fill anchored at track start, offset ${anchor}`).toBeLessThan(2);
     }
 
     // Placement, measured mid-article.

@@ -51,3 +51,16 @@ export async function fillRatio(page: Page, axis: "x" | "y") {
   const f = await box(page, ".rp-fill");
   return axis === "x" ? f.width / t.width : f.height / t.height;
 }
+
+/**
+ * Distance from the track's start edge to the fill's start edge along
+ * the growth axis. Must be ~0: the fill grows from the start edge, not
+ * from the center. (The full-width fill once grew from the center
+ * because an invalid transform-origin value was dropped; fillRatio
+ * alone could not see it.)
+ */
+export async function fillAnchorOffset(page: Page, axis: "x" | "y") {
+  const t = await box(page, ".rp-track");
+  const f = await box(page, ".rp-fill");
+  return axis === "x" ? f.x - t.x : f.y - t.y;
+}

@@ -219,11 +219,17 @@ const cfg = {
     width: 100%;
     height: 100%;
   }
+  /* Fill by width %, like the pill mini bar. This used to be
+     transform: scaleX() with transform-origin: inline-start, but
+     inline-start is not a valid transform-origin value, so the
+     declaration was dropped and the origin defaulted to center —
+     the fill grew from the middle of the screen instead of the edge
+     (found via the e2e contact sheet, Dec 15; the fill-ratio test
+     measured width only, so it passed). Width % anchors at
+     inline-start in both writing directions. */
   .rp--full .rp-fill {
-    width: 100%;
+    width: 0%;
     height: 100%;
-    transform: scaleX(0);
-    transform-origin: inline-start;
   }
   .rp--full .rp-pct {
     position: absolute;
@@ -473,12 +479,11 @@ const cfg = {
       if (pct) pct.textContent = p + "%";
       if (!fill) return;
       var narrow = root.classList.contains("rp--narrow");
-      if (cfg.style === "full") {
-        fill.style.transform = "scaleX(" + p / 100 + ")";
-      } else if (isVertical && !narrow) {
+      if (isVertical && !narrow) {
         fill.style.height = p + "%";
       } else {
-        // Pill (or a vertical bar narrowed to a pill): mini bar fills by width.
+        // Full-width bar, pill, or a vertical bar narrowed to a pill:
+        // fill by width %.
         fill.style.width = p + "%";
       }
     }
