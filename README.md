@@ -2,7 +2,7 @@
 
 A tiny floating reading progress bar for EmDash sites. No tracking.
 
-**Status: v0.1.1. Built for EmDash 1.5.x, 1.6.x and 1.7.x.**
+**Status: v0.1.2. Built for EmDash 1.5.x, 1.6.x and 1.7.x. Requires Astro 6.1.6 or later.**
 
 One Astro component plus one tiny inline script. One public `config` route serves the stored admin settings to the component at render time, so changes in admin take effect on the next page render. No database, no cron, no network calls to third parties, no cookies, no analytics. The bar measures the article, not the whole page, so a tall footer or sidebar cannot report the reader as finished while paragraphs remain.
 
@@ -74,7 +74,7 @@ Open Plugins > Reading Progress Bar in the EmDash admin. All labels are in Engli
 | Floating bar: placement | `right` | `right`, `left`, `top-right`, `top-left`, `bottom-right`, or `bottom-left`. `right` / `left` are vertical edge bars; the four corners are pills. Only used when the style is floating. |
 | What to show | `bar+percent` | `bar` (bar only), `bar+percent` (bar plus percentage), or `percent` (percentage only). |
 | Bar: thickness (px) | `3` | 2-4. Only applies when a bar is shown. |
-| Bar: color | (empty) | A CSS color, e.g. `6d28d9` or `#6d28d9` — the `#` is optional. Empty means the theme accent color. Only applies when a bar is shown. |
+| Bar: color | (empty) | A CSS color, e.g. `6d28d9` or `#6d28d9` — the `#` is optional. Named colors, `rgb()`/`hsl()` and `var(--name)` also work; anything else is ignored and the theme accent color is used. Empty means the theme accent color. Only applies when a bar is shown. |
 | Article selector | `article` | CSS selector for the element progress is measured against. |
 | Show on paths | (empty) | Comma-separated path prefixes, e.g. `/blog/,/news/`. Empty means everywhere the component is placed. Only set a prefix such as `/posts/` if your posts actually live under that path: on dmacias.org posts live at the site root, so `/posts/` would hide the bar on every post. |
 | Minimum article height (px) | `600` | Hide the bar when the article is shorter than this, so short posts do not get a bar that jumps straight to 100%. |

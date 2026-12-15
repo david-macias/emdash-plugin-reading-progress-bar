@@ -117,7 +117,7 @@ export const SETTINGS_SCHEMA = {
     color: {
         type: "string",
         label: "Bar: color",
-        description: "A CSS color for the bar, e.g. 6d28d9 or #6d28d9 — the # is optional. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
+        description: "A CSS color for the bar, e.g. 6d28d9 or #6d28d9 — the # is optional. Named colors, rgb()/hsl() and var(--name) also work. Anything else is ignored and the theme accent color is used. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
     },
     articleSelector: {
         type: "string",
@@ -175,18 +175,86 @@ function clampNumber(value, min, max, fallback) {
     return Math.min(max, Math.max(min, n));
 }
 /**
- * A bare hex color ("6d28d9") is not a valid CSS color, so a fill using it
- * goes transparent and the bar never shows the color (Dec 7: David entered
- * 6d28d9 without # and the bar stayed the theme accent). The # is optional
- * in the admin field: prepend it for bare 3-, 6-, or 8-digit hex values.
- * Everything else — named colors, rgb()/hsl(), values already starting
- * with #, empty string — passes through untouched.
+ * Validate a bar color against an allowlist before it is interpolated
+ * into the component's style attribute (`--rp-color: <value>;`).
+ *
+ * A bare hex color ("6d28d9") is not a valid CSS color, so a fill using
+ * it goes transparent and the bar never shows the color (Dec 7: David
+ * entered 6d28d9 without # and the bar stayed the theme accent). The #
+ * is optional in the admin field: prepend it for bare 3-, 4-, 6-, or
+ * 8-digit hex values.
+ *
+ * Everything else used to pass through untouched, which was a CSS
+ * injection hole (code review, Dec 15): a crafted value containing
+ * semicolons could add arbitrary declarations to the bar's root
+ * element — a full-page click-intercepting overlay requesting an
+ * external image was confirmed in a browser. The value reaches here
+ * from the admin setting (anyone with plugins:manage) and from the
+ * component's color prop, so both routes are covered by validating
+ * here. Only plain color forms are accepted now:
+ *
+ *   - hex, with or without # (3, 4, 6, or 8 digits)
+ *   - CSS named colors, plus currentColor and transparent
+ *   - rgb()/rgba()/hsl()/hsla() over a restricted character set
+ *     (digits, %, commas, slashes, dots, spaces, deg)
+ *   - var(--name) with a simple custom-property name, no fallback
+ *
+ * Anything else — semicolons, braces, quotes, url(, expression(, a
+ * var() fallback, overlong values — falls back to the default empty
+ * string, i.e. the theme accent.
  */
-const BARE_HEX = /^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$|^[0-9a-fA-F]{8}$/;
+const BARE_HEX = /^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{4}$|^[0-9a-fA-F]{6}$|^[0-9a-fA-F]{8}$/;
+const HASH_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+// Inside the parens: digits, %, commas, slashes, dots, spaces, and the
+// deg unit only. No nested functions, no identifiers like calc or var.
+const FUNCTION_COLOR = /^(?:rgb|rgba|hsl|hsla)\(\s*(?:[0-9.,%/\s]|deg)+\)$/i;
+const VAR_COLOR = /^var\(\s*--[A-Za-z0-9_-]+\s*\)$/;
+const MAX_COLOR_LENGTH = 64;
+// CSS Color 4 named colors.
+const NAMED_COLORS = new Set(("aliceblue antiquewhite aqua aquamarine azure beige bisque black " +
+    "blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse " +
+    "chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan " +
+    "darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta " +
+    "darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen " +
+    "darkslateblue darkslategray darkslategrey darkturquoise darkviolet " +
+    "deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite " +
+    "forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green " +
+    "greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender " +
+    "lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan " +
+    "lightgoldenrodyellow lightgray lightgreen lightgrey lightpink " +
+    "lightsalmon lightseagreen lightskyblue lightslategray lightslategrey " +
+    "lightsteelblue lightyellow lime limegreen linen magenta maroon " +
+    "mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen " +
+    "mediumslateblue mediumspringgreen mediumturquoise mediumvioletred " +
+    "midnightblue mintcream mistyrose moccasin navajowhite navy oldlace " +
+    "olive olivedrab orange orangered orchid palegoldenrod palegreen " +
+    "paleturquoise palevioletred papayawhip peachpuff peru pink plum " +
+    "powderblue purple rebeccapurple red rosybrown royalblue saddlebrown " +
+    "salmon sandybrown seagreen seashell sienna silver skyblue slateblue " +
+    "slategray slategrey snow springgreen steelblue tan teal thistle tomato " +
+    "turquoise violet wheat white whitesmoke yellow yellowgreen").split(" "));
 export function normalizeColor(value) {
     if (typeof value !== "string")
         return DEFAULT_SETTINGS.color;
     const trimmed = value.trim();
-    return BARE_HEX.test(trimmed) ? `#${trimmed}` : trimmed;
+    if (!trimmed)
+        return DEFAULT_SETTINGS.color;
+    if (trimmed.length > MAX_COLOR_LENGTH)
+        return DEFAULT_SETTINGS.color;
+    if (BARE_HEX.test(trimmed))
+        return `#${trimmed}`;
+    if (HASH_HEX.test(trimmed))
+        return trimmed;
+    const lower = trimmed.toLowerCase();
+    if (lower === "currentcolor" || lower === "transparent")
+        return trimmed;
+    if (NAMED_COLORS.has(lower))
+        return trimmed;
+    // Require at least one digit so "rgb(deg)" and friends do not pass.
+    if (FUNCTION_COLOR.test(trimmed) && /[0-9]/.test(trimmed))
+        return trimmed;
+    if (VAR_COLOR.test(trimmed))
+        return trimmed;
+    return DEFAULT_SETTINGS.color;
 }
 //# sourceMappingURL=settings.js.map

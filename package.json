@@ -44,6 +44,7 @@
   "main": "./dist/index.js",
   "name": "emdash-plugin-reading-progress-bar",
   "peerDependencies": {
+    "astro": ">=6.1.6",
     "emdash": "1.5.x || 1.6.x || 1.7.x"
   },
   "repository": {
@@ -61,5 +62,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.1"
+  "version": "0.1.2"
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, readSettings, SETTINGS_SCHEMA } from "../src/settings.js";
+import {
+  DEFAULT_SETTINGS,
+  normalizeColor,
+  readSettings,
+  SETTINGS_SCHEMA,
+} from "../src/settings.js";
 
 describe("readSettings", () => {
   it("applies defaults when nothing is stored", () => {
@@ -117,6 +122,75 @@ describe("readSettings", () => {
       "rgb(109, 40, 217)",
     );
     expect(readSettings({ color: "red" }).color).toBe("red");
+  });
+
+  it("accepts each plain color form", () => {
+    // Hex, with and without #, all valid lengths.
+    expect(normalizeColor("#fff")).toBe("#fff");
+    expect(normalizeColor("#ffff")).toBe("#ffff");
+    expect(normalizeColor("ffff")).toBe("#ffff");
+    expect(normalizeColor("#6d28d9")).toBe("#6d28d9");
+    expect(normalizeColor("#6d28d980")).toBe("#6d28d980");
+    // Named colors, currentColor, transparent (case-insensitive).
+    expect(normalizeColor("rebeccapurple")).toBe("rebeccapurple");
+    expect(normalizeColor("DarkSlateGray")).toBe("DarkSlateGray");
+    expect(normalizeColor("currentColor")).toBe("currentColor");
+    expect(normalizeColor("transparent")).toBe("transparent");
+    // Functional colors over the restricted character set.
+    expect(normalizeColor("rgb(109, 40, 217)")).toBe("rgb(109, 40, 217)");
+    expect(normalizeColor("rgba(109, 40, 217, 0.5)")).toBe(
+      "rgba(109, 40, 217, 0.5)",
+    );
+    expect(normalizeColor("rgb(109 40 217 / 50%)")).toBe(
+      "rgb(109 40 217 / 50%)",
+    );
+    expect(normalizeColor("hsl(262, 83%, 58%)")).toBe("hsl(262, 83%, 58%)");
+    expect(normalizeColor("hsla(262deg 83% 58% / 0.5)")).toBe(
+      "hsla(262deg 83% 58% / 0.5)",
+    );
+    // var(--name) with no fallback.
+    expect(normalizeColor("var(--color-brand)")).toBe("var(--color-brand)");
+    expect(normalizeColor("var( --accent_2 )")).toBe("var( --accent_2 )");
+    // Empty stays empty (theme accent).
+    expect(normalizeColor("")).toBe("");
+    expect(normalizeColor("   ")).toBe("");
+  });
+
+  it("rejects CSS injection attempts and other non-colors", () => {
+    // The confirmed exploit shape: semicolons adding declarations to
+    // the root element's style attribute.
+    expect(
+      normalizeColor(
+        "red; position: fixed; inset: 0; background: url(https://evil.example/x.png)",
+      ),
+    ).toBe("");
+    expect(normalizeColor("#fff; background: red")).toBe("");
+    expect(normalizeColor("red} body{display:none")).toBe("");
+    expect(normalizeColor("url(https://evil.example/x.png)")).toBe("");
+    expect(normalizeColor("expression(alert(1))")).toBe("");
+    expect(normalizeColor('red" onmouseover="alert(1)')).toBe("");
+    expect(normalizeColor("red'")).toBe("");
+    // var() with a fallback could smuggle arbitrary values.
+    expect(normalizeColor("var(--x, red; position: fixed)")).toBe("");
+    expect(normalizeColor("var(--x, red)")).toBe("");
+    expect(normalizeColor("var(--)")).toBe("");
+    // Nested functions / identifiers inside rgb() are not plain colors.
+    expect(normalizeColor("rgb(calc(1), 2, 3)")).toBe("");
+    expect(normalizeColor("rgb(var(--r), 2, 3)")).toBe("");
+    expect(normalizeColor("rgb(1,2,3); color: red")).toBe("");
+    expect(normalizeColor("rgb(deg)")).toBe("");
+    // Malformed hex and unknown keywords.
+    expect(normalizeColor("#12345")).toBe("");
+    expect(normalizeColor("#ggg")).toBe("");
+    expect(normalizeColor("12345")).toBe("");
+    expect(normalizeColor("notacolor")).toBe("");
+    expect(normalizeColor("inherit")).toBe("");
+    // Overlong values are rejected outright.
+    expect(normalizeColor(`var(--${"a".repeat(80)})`)).toBe("");
+    expect(normalizeColor("r".repeat(65))).toBe("");
+    // Non-strings fall back too, via the settings route as well.
+    expect(normalizeColor(42)).toBe("");
+    expect(readSettings({ color: "red; inset: 0" }).color).toBe("");
   });
 });
 
