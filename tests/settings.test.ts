@@ -260,7 +260,11 @@ describe("SETTINGS_SCHEMA", () => {
       /only applies when.*floating/i,
     );
     expect(SETTINGS_SCHEMA.height.description).toMatch(/only applies when a bar is shown/i);
-    expect(SETTINGS_SCHEMA.color.description).toMatch(/only applies when a bar is shown/i);
+    // Color applies to the percentage text too, including in
+    // Percentage only mode (the help text used to claim otherwise).
+    expect(SETTINGS_SCHEMA.color.description).toMatch(
+      /applies to the bar and the percentage text, including in percentage only mode/i,
+    );
   });
 
   it("says the # is optional in the color description", () => {

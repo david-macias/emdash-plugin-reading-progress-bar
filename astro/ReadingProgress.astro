@@ -361,6 +361,10 @@ const cfg = {
     transform: none;
     width: auto;
     display: flex;
+    /* Row, like the corner pills: mini bar beside the percentage.
+       Without this the vertical bar's flex-direction: column wins
+       and the percentage stacks under the bar (Dec 15 review). */
+    flex-direction: row;
     align-items: center;
     gap: 8px;
     padding: 7px 12px;
@@ -453,9 +457,28 @@ const cfg = {
         cfg.floatingPosition === "bottom-right" ||
         cfg.floatingPosition === "bottom-left");
     var last = -1;
+    var lastNarrow = null;
 
     function applyNarrow() {
-      if (isVertical) root.classList.toggle("rp--narrow", window.innerWidth < 640);
+      if (!isVertical) return;
+      var narrow = window.innerWidth < 640;
+      root.classList.toggle("rp--narrow", narrow);
+      if (lastNarrow !== null && narrow !== lastNarrow) {
+        // Crossing the 640px breakpoint swaps the fill's growth axis
+        // (height on the vertical bar, width on the narrow pill). The
+        // inline dimension from the old mode must not survive: a stale
+        // height: 50% halves the pill fill's thickness, a stale
+        // width: 50% halves the vertical fill's. And update() must
+        // re-run even if the percentage is unchanged, or the new
+        // axis keeps its CSS 0% and the fill vanishes while the text
+        // still reads the old value (Dec 15 review: rotate/resize).
+        last = -1;
+        if (fill) {
+          fill.style.width = "";
+          fill.style.height = "";
+        }
+      }
+      lastNarrow = narrow;
     }
 
     function update() {
@@ -480,10 +503,14 @@ const cfg = {
       if (!fill) return;
       var narrow = root.classList.contains("rp--narrow");
       if (isVertical && !narrow) {
+        // Clear the other axis so no stale inline width from narrow
+        // mode can shrink the fill's thickness (see applyNarrow).
+        fill.style.width = "";
         fill.style.height = p + "%";
       } else {
         // Full-width bar, pill, or a vertical bar narrowed to a pill:
-        // fill by width %.
+        // fill by width %. Clear height for the same reason.
+        fill.style.height = "";
         fill.style.width = p + "%";
       }
     }

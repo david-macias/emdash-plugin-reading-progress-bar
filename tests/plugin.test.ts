@@ -23,10 +23,24 @@ describe("createPlugin / descriptor", () => {
     const d = def();
     expect(d.id).toBe("emdash-plugin-reading-progress-bar");
     expect(d.id).toBe(PLUGIN_ID);
-    expect(d.version).toBe("0.1.0");
     expect(d.version).toBe(PLUGIN_VERSION);
     expect(d.displayName).toBe("Reading Progress Bar");
     expect(d.capabilities).toEqual([]);
+  });
+
+  // PLUGIN_VERSION sat at 0.1.0 through the 0.1.1 and 0.1.2 releases
+  // because these tests hardcoded 0.1.0 too, so EmDash saw a stale
+  // version and nothing failed (Dec 15 review). Compare against
+  // package.json instead: any drift between the constant and the
+  // package version fails the suite. During release prep the constant
+  // is bumped first, so this test is red until package.json catches
+  // up in the same release commit.
+  it("PLUGIN_VERSION matches package.json", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const pkgPath = fileURLToPath(new URL("../package.json", import.meta.url));
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
+    expect(PLUGIN_VERSION).toBe(pkg.version);
   });
 
   it("declares the public config route, no cron, and no portable text blocks", () => {
@@ -50,7 +64,7 @@ describe("createPlugin / descriptor", () => {
   it("readingProgressBarPlugin() returns a native descriptor pointing at this package", () => {
     const descriptor = readingProgressBarPlugin();
     expect(descriptor.id).toBe("emdash-plugin-reading-progress-bar");
-    expect(descriptor.version).toBe("0.1.0");
+    expect(descriptor.version).toBe(PLUGIN_VERSION);
     expect(descriptor.format).toBe("native");
     expect(descriptor.entrypoint).toBe("emdash-plugin-reading-progress-bar");
     expect(descriptor.componentsEntry).toBe("emdash-plugin-reading-progress-bar/astro");

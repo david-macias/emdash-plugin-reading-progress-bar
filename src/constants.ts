@@ -8,4 +8,4 @@
 export const PLUGIN_ID = "emdash-plugin-reading-progress-bar";
 
 /** Plugin version (semver). Bumped on every release. */
-export const PLUGIN_VERSION = "0.1.0";
+export const PLUGIN_VERSION = "0.1.3";

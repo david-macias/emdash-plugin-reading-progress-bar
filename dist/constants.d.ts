@@ -6,5 +6,5 @@
 /** Plugin id. Must match the package name and the definePlugin id. */
 export declare const PLUGIN_ID = "emdash-plugin-reading-progress-bar";
 /** Plugin version (semver). Bumped on every release. */
-export declare const PLUGIN_VERSION = "0.1.0";
+export declare const PLUGIN_VERSION = "0.1.3";
 //# sourceMappingURL=constants.d.ts.map

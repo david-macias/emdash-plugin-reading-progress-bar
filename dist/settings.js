@@ -74,7 +74,7 @@ export const SETTINGS_SCHEMA = {
     displayMode: {
         type: "select",
         label: "What to show",
-        description: "Bar only, bar plus percentage text, or percentage text only. For a vertical floating bar the percentage sits below the bar; for a pill it sits inside. In Percentage only mode the bar thickness and color settings do nothing.",
+        description: "Bar only, bar plus percentage text, or percentage text only. For a vertical floating bar the percentage sits below the bar; for a pill it sits inside. In Percentage only mode the bar thickness setting does nothing; the color setting still applies to the percentage text.",
         options: [
             { value: "bar", label: "Bar only" },
             { value: "bar+percent", label: "Bar and percentage" },
@@ -117,7 +117,7 @@ export const SETTINGS_SCHEMA = {
     color: {
         type: "string",
         label: "Bar: color",
-        description: "A CSS color for the bar, e.g. 6d28d9 or #6d28d9 — the # is optional. Named colors, rgb()/hsl() and var(--name) also work. Anything else is ignored and the theme accent color is used. Leave empty to use the theme accent color. Only applies when a bar is shown; ignored in Percentage only mode.",
+        description: "A CSS color for the bar and percentage text, e.g. 6d28d9 or #6d28d9 — the # is optional. Named colors, rgb()/hsl() and var(--name) also work. Anything else is ignored and the theme accent color is used. Leave empty to use the theme accent color. Applies to the bar and the percentage text, including in Percentage only mode.",
     },
     articleSelector: {
         type: "string",
