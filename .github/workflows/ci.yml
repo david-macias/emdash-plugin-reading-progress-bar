@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # dist/ is committed (the published package and tarball installs
+      # use it as-is) but also listed in .gitignore, so a source change
+      # can easily ship with a stale or incomplete dist/. Rebuilding
+      # above and diffing here fails the run if the committed dist/
+      # does not match what the source produces.
+      # git add -f because dist/ is gitignored: a plain diff would miss
+      # brand-new build files that were never committed.
+      - name: Check dist/ is up to date
+        run: |
+          git add -f dist/
+          git diff --cached --exit-code dist/
+
+      - name: Unit tests
+        run: npm test
+
+      # The Playwright e2e suite (npm run test:e2e) is intentionally
+      # not run in CI: it needs three browser downloads. Run it
+      # locally before releases.
