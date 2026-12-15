@@ -95,6 +95,8 @@ The only reader-facing string is the screen-reader label. It is picked from `<ht
 npm install
 npm run build    # tsc
 npm test         # vitest run
+npm run test:e2e # Playwright: all 24 style combinations + targeted cases
+                 # in Chromium, Firefox, and WebKit (see e2e/README.md)
 ```
 
 ## License

@@ -3,3 +3,9 @@ dist
 .DS_Store
 coverage
 *.log
+e2e/dist/
+e2e/screenshots/
+e2e/contact-sheet.html
+e2e/test-results/
+playwright-report/
+e2e/.astro/

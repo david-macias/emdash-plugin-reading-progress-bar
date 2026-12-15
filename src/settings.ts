@@ -246,7 +246,7 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
  */
 const BARE_HEX = /^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$|^[0-9a-fA-F]{8}$/;
 
-function normalizeColor(value: unknown): string {
+export function normalizeColor(value: unknown): string {
   if (typeof value !== "string") return DEFAULT_SETTINGS.color;
   const trimmed = value.trim();
   return BARE_HEX.test(trimmed) ? `#${trimmed}` : trimmed;

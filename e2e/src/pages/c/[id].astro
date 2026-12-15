@@ -1,0 +1,60 @@
+---
+// One generated page per combination / targeted case. Imports the REAL
+// component source from the repo root astro/ directory, so the harness
+// tests exactly what will ship. The component sits before the article,
+// like a real post template (that ordering caused the Dec 6
+// DOMContentLoaded bug, so keep it).
+import ReadingProgress from "../../../../astro/ReadingProgress.astro";
+import { allPages } from "../../../combinations.mjs";
+
+export function getStaticPaths() {
+  return allPages.map((page) => ({ params: { id: page.id }, props: { page } }));
+}
+
+const { page } = Astro.props;
+const articleHeight = page.articleHeight ?? 3000;
+const Tag = page.customElement ? "div" : "article";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{page.label}</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #1a1a2e;
+      }
+      .filler {
+        background: repeating-linear-gradient(
+          to bottom,
+          #eef2ff 0,
+          #eef2ff 199px,
+          #c7d2fe 199px,
+          #c7d2fe 200px
+        );
+        padding: 24px 64px;
+        box-sizing: border-box;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 12px;
+      }
+      p {
+        max-width: 65ch;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <ReadingProgress {...page.props} />
+    <Tag id={page.customElement ? "story" : undefined} class="filler" style={`height: ${articleHeight}px`}>
+      <h1>{page.label}</h1>
+      <p>
+        Harness page <code>{page.id}</code>. Article height {articleHeight}px. Scroll to move
+        the reading progress bar; stripes mark every 200px.
+      </p>
+    </Tag>
+  </body>
+</html>

@@ -80,4 +80,5 @@ export declare const SETTINGS_SCHEMA: Record<string, SettingField>;
  * `raw` is the map of stored values (from ctx.settings.get per key).
  */
 export declare function readSettings(raw: Record<string, unknown> | null | undefined): ReadingProgressBarSettings;
+export declare function normalizeColor(value: unknown): string;
 //# sourceMappingURL=settings.d.ts.map

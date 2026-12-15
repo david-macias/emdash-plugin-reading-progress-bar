@@ -24,6 +24,7 @@
  * inline script confirms the article exists and is tall enough.
  */
 import { getPublicPluginApiRouteHandler } from "emdash/plugin-utils";
+import { normalizeColor } from "emdash-plugin-reading-progress-bar";
 import type { ConfigResponse } from "emdash-plugin-reading-progress-bar/types";
 
 interface Props {
@@ -104,7 +105,10 @@ const displayMode =
   displayModeProp ??
   oneOf(stored?.displayMode, ["bar", "bar+percent", "percent"] as const, "bar+percent");
 const height = heightProp ?? num(stored?.height, 2, 4, 3);
-const color = colorProp ?? str(stored?.color, "");
+// Normalize here too: stored settings already went through readSettings(),
+// but an explicit color prop bypasses it, so color="6d28d9" would emit
+// invalid CSS and a transparent fill without this.
+const color = normalizeColor(colorProp ?? str(stored?.color, ""));
 const articleSelector = articleSelectorProp ?? nonEmpty(stored?.articleSelector, "article");
 const showOnPaths = showOnPathsProp ?? str(stored?.showOnPaths, "");
 const minArticleHeight = minArticleHeightProp ?? num(stored?.minArticleHeight, 0, 5000, 600);
@@ -301,6 +305,18 @@ const cfg = {
     inset-inline-end: auto;
     inset-inline-start: 16px;
   }
+  /* Fixed-width percent, same reasoning as the vertical bar's 32px box:
+     a right-anchored pill used to widen as the text grew from "5%" to
+     "100%", sliding the track ~14px sideways (found by the e2e suite,
+     Dec 15). 3em holds "100%" at the inherited font size in any common
+     font, so the pill width — and the track — never move. Applied to
+     all four pills for uniformity; percent-only pills just carry the
+     same fixed-width text with no track. */
+  .rp--pill .rp-pct {
+    width: 3em;
+    text-align: center;
+    flex-shrink: 0;
+  }
   .rp--pill .rp-track {
     width: 72px;
     height: 4px;
@@ -316,6 +332,16 @@ const cfg = {
   }
   .rp--pct-only.rp--full .rp-pct {
     top: 8px;
+  }
+  /* Full-bottom percent-only: the rule above (3 classes) outranks
+     `.rp--full-bottom .rp-pct` (2 classes), so top:8px used to win and
+     push the text below the viewport — invisible (found by the e2e
+     suite, Dec 15). Anchor it above the bottom edge instead, mirroring
+     the full-top rule. Same specificity, later in the sheet, so it
+     wins for the bottom variant only. */
+  .rp--pct-only.rp--full-bottom .rp-pct {
+    top: auto;
+    bottom: 8px;
   }
   .rp--pct-only.rp--vert .rp-pct {
     margin-top: 0;
@@ -346,6 +372,12 @@ const cfg = {
     width: 0%;
   }
   .rp--narrow.rp--vert .rp-pct {
+    /* Override the vertical bar's width:100% — in the pill row the
+       percent gets the same fixed width as the corner pills, so the
+       right-anchored fallback pill cannot widen and slide the track
+       as digits are added. */
+    width: 3em;
+    flex-shrink: 0;
     margin-top: 0;
     font-size: 12px;
   }

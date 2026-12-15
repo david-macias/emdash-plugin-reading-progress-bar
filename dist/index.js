@@ -16,7 +16,7 @@
 import { PLUGIN_ID, PLUGIN_VERSION } from "./constants.js";
 import { createPlugin } from "./plugin.js";
 export { createPlugin };
-export { DEFAULT_SETTINGS, readSettings, SETTINGS_SCHEMA } from "./settings.js";
+export { DEFAULT_SETTINGS, normalizeColor, readSettings, SETTINGS_SCHEMA } from "./settings.js";
 export { loadConfig } from "./config.js";
 export { getAriaLabel, LOCALES, primarySubtag } from "./locales.js";
 export { matchesPaths, progressFor, shouldShow } from "./progress.js";

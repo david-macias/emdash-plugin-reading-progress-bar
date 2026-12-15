@@ -19,7 +19,7 @@ import { PLUGIN_ID, PLUGIN_VERSION } from "./constants.js";
 import { createPlugin, type ReadingProgressBarPluginOptions } from "./plugin.js";
 
 export { createPlugin, type ReadingProgressBarPluginOptions };
-export { DEFAULT_SETTINGS, readSettings, SETTINGS_SCHEMA } from "./settings.js";
+export { DEFAULT_SETTINGS, normalizeColor, readSettings, SETTINGS_SCHEMA } from "./settings.js";
 export type { ReadingProgressBarSettings } from "./settings.js";
 export { loadConfig, type ConfigContext } from "./config.js";
 export type { ConfigResponse } from "./types.js";

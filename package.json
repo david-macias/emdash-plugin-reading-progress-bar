@@ -2,7 +2,9 @@
   "author": "David Macias",
   "description": "A tiny floating reading progress bar for EmDash sites. No tracking.",
   "devDependencies": {
+    "@playwright/test": "^1.64.0",
     "@types/node": "^24.0.0",
+    "astro": "^7.3.2",
     "emdash": "1.7.0",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0"
@@ -53,7 +55,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:e2e:sheet": "node e2e/contact-sheet.mjs"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
