@@ -40,7 +40,7 @@ server.close();
 const cards = combos
   .map(
     (c) => `    <figure>
-      <img src="${shots.get(c.id)}" alt="${c.label}" loading="lazy">
+      <img src="${shots.get(c.id)}" alt="${c.label}">
       <figcaption>${c.label}<br><code>${c.id}</code></figcaption>
     </figure>`,
   )
