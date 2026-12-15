@@ -13,6 +13,7 @@ await mkdir(new URL("./screenshots", import.meta.url), { recursive: true });
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const shots = new Map();
 for (const combo of combos) {
   await page.goto(`http://127.0.0.1:4329/c/${combo.id}/`);
   await page.waitForSelector("[data-rp]:not([hidden])");
@@ -25,9 +26,12 @@ for (const combo of combos) {
     () => document.querySelector("[data-rp]")?.getAttribute("aria-valuenow") === "50",
   );
   await page.waitForTimeout(300); // fill transition
-  await page.screenshot({
+  const png = await page.screenshot({
     path: new URL(`./screenshots/${combo.id}.png`, import.meta.url).pathname,
   });
+  // Embed as a data URI so the sheet is one self-contained file; a
+  // relative screenshots/ path breaks when the HTML is shared on its own.
+  shots.set(combo.id, `data:image/png;base64,${png.toString("base64")}`);
   console.log(`shot ${combo.id}`);
 }
 await browser.close();
@@ -36,7 +40,7 @@ server.close();
 const cards = combos
   .map(
     (c) => `    <figure>
-      <img src="screenshots/${c.id}.png" alt="${c.label}" loading="lazy">
+      <img src="${shots.get(c.id)}" alt="${c.label}" loading="lazy">
       <figcaption>${c.label}<br><code>${c.id}</code></figcaption>
     </figure>`,
   )
