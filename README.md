@@ -10,10 +10,22 @@ One Astro component plus one tiny inline script. One public `config` route serve
 
 By default the bar floats: a thin vertical bar on the right edge of the viewport, with the percentage underneath it. It stays with the reader as they scroll, because it is `position: fixed`.
 
-- **Floating, right edge (default):** vertical bar, 4px wide, 140px tall, centered on the right edge, fill grows top to bottom.
+![Floating vertical bar on the right edge of an article, halfway through](https://raw.githubusercontent.com/david-macias/emdash-plugin-reading-progress-bar/main/docs/floating-right.png)
+
+*Default: floating vertical bar on the right edge, halfway through an article.*
+
+- **Floating, right edge (default):** vertical bar, 3px wide by default, 140px tall, centered on the right edge, fill grows top to bottom.
 - **Floating, left edge:** same, on the left edge.
 - **Floating pill, in any corner:** a small pill with a mini bar and percentage inside. Top right, top left, bottom right, and bottom left are all available.
 - **Full-width bar:** the classic 3px bar pinned to the top or bottom edge of the page.
+
+![Floating pill in the top-right corner of an article, halfway through](https://raw.githubusercontent.com/david-macias/emdash-plugin-reading-progress-bar/main/docs/pill-top-right.png)
+
+*Floating pill in the top-right corner. Any corner works.*
+
+![Full-width bar pinned to the top edge of an article, halfway through](https://raw.githubusercontent.com/david-macias/emdash-plugin-reading-progress-bar/main/docs/full-width-top.png)
+
+*Full-width bar pinned to the top edge. The bottom edge works too.*
 
 On screens narrower than 640px a vertical edge bar becomes a bottom-right pill, so it never overlaps narrow article text. The percentage text sits in a fixed-width box under the vertical bar, so the bar never shifts sideways as the digits grow from `5%` to `100%`.
 
@@ -80,14 +92,14 @@ The only reader-facing string is the screen-reader label. It is picked from `<ht
 
 - `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-valuetext` (for example `42%`). The percentage text is visual only; screen readers read the aria value.
 - No live region, so the percentage is queryable on demand instead of announced on every scroll.
-- `prefers-reduced-motion` disables the fill transition. Hidden in print. RTL flips the fill origin via `inline-start`, so a full-width bar fills from the right in RTL pages.
+- `prefers-reduced-motion` disables the fill transition. Hidden in print. In RTL pages the fill anchors at inline-start, so a full-width bar fills from the right.
 - The default theme-accent color should meet 3:1 contrast against the page background for non-text UI; a custom color should meet the same bar.
 
 ## Performance
 
 - JavaScript: one inline script, no dependencies, no network requests, no storage. Passive scroll listener plus `requestAnimationFrame` throttling and a `ResizeObserver` on the article, so content that grows after load (images, embeds) does not freeze the bar.
 - CSS: inline in the component, no external file.
-- No layout shift: fixed position, transform only.
+- No layout shift: fixed position, and the fill animates inside its own track, so article content never reflows.
 
 ## Development
 
