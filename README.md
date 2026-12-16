@@ -2,7 +2,7 @@
 
 A tiny floating reading progress bar for EmDash sites. No tracking.
 
-**Status: v0.1.3. Built for EmDash 1.5.x, 1.6.x and 1.7.x. Requires Astro 6.1.6 or later.**
+**Status: v0.1.4. Built for EmDash 1.5.x, 1.6.x, 1.7.x and 1.8.x. Requires Astro 6.1.6 or later.**
 
 One Astro component plus one tiny inline script. One public `config` route serves the stored admin settings to the component at render time, so changes in admin take effect on the next page render. No database, no cron, no network calls to third parties, no cookies, no analytics. The bar measures the article, not the whole page, so a tall footer or sidebar cannot report the reader as finished while paragraphs remain.
 

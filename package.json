@@ -5,7 +5,7 @@
     "@playwright/test": "^1.64.0",
     "@types/node": "^24.0.0",
     "astro": "^7.3.2",
-    "emdash": "1.7.0",
+    "emdash": "1.8.0",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0"
   },
@@ -45,7 +45,7 @@
   "name": "emdash-plugin-reading-progress-bar",
   "peerDependencies": {
     "astro": ">=6.1.6",
-    "emdash": "1.5.x || 1.6.x || 1.7.x"
+    "emdash": "1.5.x || 1.6.x || 1.7.x || 1.8.x"
   },
   "repository": {
     "type": "git",
@@ -62,5 +62,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.3"
+  "version": "0.1.4"
 }
